@@ -1,8 +1,6 @@
 # 易枢 Yishu
-
-> 一个把中华优秀传统文化——术数——完整搬进 Minecraft 的 Fabric 模组。
->
-> **同一个世界种子下，所有结果完全一致、可复现、可分享。**
+一个把中华优秀传统文化——术数——完整搬进 Minecraft 的 Fabric 模组。
+**同一个世界种子下，所有结果完全一致、可复现、可分享。**
 
 |            |                                           |
 | ---------- | ----------------------------------------- |
@@ -13,8 +11,8 @@
 | 前置         | 仅需 Fabric API（无需 Mod Menu、Cloth Config 等） |
 | 许可         | MIT                                       |
 
-- 📖 **模组百科**：[docs/yishu_wiki.md](docs/yishu_wiki.md) —— 七界 / 遗迹 / 方块 / 物品 / 生物全量图鉴
-- 📜 **更新历史**：[CHANGELOG.md](CHANGELOG.md) ・ 玩家向发布说明见 [Releases](https://github.com/CinMnya/mcyishu/releases)
+**模组百科**：[docs/yishu_wiki.md](docs/yishu_wiki.md) —— 七界 / 遗迹 / 方块 / 物品 / 生物全量图鉴
+**更新历史**：[CHANGELOG.md](CHANGELOG.md) ・ 玩家向发布说明见 [Releases](https://github.com/CinMnya/mcyishu/releases)
 
 ---
 
