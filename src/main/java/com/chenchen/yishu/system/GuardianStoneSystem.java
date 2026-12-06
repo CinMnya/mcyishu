@@ -1,5 +1,7 @@
 package com.chenchen.yishu.system;
 
+import com.chenchen.yishu.api.WardEntry;
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.registry.YsRegistry;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
@@ -34,7 +37,11 @@ import java.util.List;
  *   <li><b>避邪</b>并入镇宅石（一块石头管两件事，玩家不用记两块石头）。</li>
  * </ul>
  *
- * <p>石头的位置记在 {@link YishuData}（每维度一张清单）。
+ * <p>自「附加包化」后，镇物种类实现 {@link WardEntry} 接口并注册进
+ * {@link YishuRegistries#WARD}；放置、周期效果、化煞查询全部走注册表驱动，
+ * 附属模组新增一种镇物即可完整接入，与内置镇物平权。
+ *
+ * <p>石头的位置记在 {@link YishuData}（每维度、每种镇物一张清单）。
  * 清单会自我治愈：循环里发现石头被人拆了（或被爆炸轰了），
  * 就把它从清单里划掉 —— 不需要额外的破坏事件也能保持准确。
  */
@@ -50,8 +57,60 @@ public final class GuardianStoneSystem {
     /** 检查间隔（刻）。 */
     private static final int INTERVAL = 80;
 
-    private static final String KEY_WARD = "stones:ward:";
-    private static final String KEY_NEUTRAL = "stones:neutral:";
+    /** 内置镇物种类（注册进 {@link YishuRegistries#WARD} 用）。 */
+    public enum Ward implements WardEntry {
+        ZHENZHAI("zhenzhai", "镇宅石", WARD_RADIUS, false),
+        HUASHA("huasha", "化煞碑", NEUTRAL_RADIUS, true);
+
+        private final String key;
+        private final String zh;
+        private final int radius;
+        private final boolean neutralizes;
+
+        Ward(String key, String zh, int radius, boolean neutralizes) {
+            this.key = key;
+            this.zh = zh;
+            this.radius = radius;
+            this.neutralizes = neutralizes;
+        }
+
+        @Override
+        public String key() {
+            return this.key;
+        }
+
+        @Override
+        public String zh() {
+            return this.zh;
+        }
+
+        @Override
+        public int radius() {
+            return this.radius;
+        }
+
+        @Override
+        public boolean neutralizes() {
+            return this.neutralizes;
+        }
+
+        @Override
+        public Block block() {
+            return this == ZHENZHAI ? YsRegistry.ZHENZHAI_STONE : YsRegistry.HUASHA_STONE;
+        }
+
+        @Override
+        public void onTick(ServerLevel level, BlockPos pos) {
+            if (this == ZHENZHAI) {
+                suppress(level, pos, this.radius);
+            }
+        }
+    }
+
+    /** 内置镇物（注册进注册表用）。 */
+    public static List<Ward> builtin() {
+        return List.of(Ward.ZHENZHAI, Ward.HUASHA);
+    }
 
     public static void register() {
         // 记录立石
@@ -63,26 +122,23 @@ public final class GuardianStoneSystem {
             if (!(stack.getItem() instanceof BlockItem blockItem)) {
                 return net.minecraft.world.InteractionResult.PASS;
             }
-            if (blockItem.getBlock() == YsRegistry.ZHENZHAI_STONE
-                    || blockItem.getBlock() == YsRegistry.HUASHA_STONE) {
-                String key = blockItem.getBlock() == YsRegistry.ZHENZHAI_STONE
-                        ? KEY_WARD : KEY_NEUTRAL;
-                BlockPos pos = hit.getBlockPos();
-                addStone((ServerLevel) level, key, pos);
-                player.sendSystemMessage(Component.literal(
-                        blockItem.getBlock() == YsRegistry.ZHENZHAI_STONE
-                                ? "§b【易枢·镇物】§f镇宅石已立，方圆 " + WARD_RADIUS
-                                + " 格邪祟受镇。"
-                                : "§b【易枢·镇物】§f化煞碑已立，方圆 " + NEUTRAL_RADIUS
-                                + " 格凶地渐化。"));
+            WardEntry ward = wardFor(blockItem.getBlock());
+            if (ward == null) {
+                return net.minecraft.world.InteractionResult.PASS;
             }
+            BlockPos pos = hit.getBlockPos();
+            addStone((ServerLevel) level, keyOf(ward), pos);
+            player.sendSystemMessage(Component.literal(
+                    "§b【易枢·镇物】§f" + ward.zh() + "已立，方圆 " + ward.radius()
+                            + " 格" + (ward.neutralizes() ? "凶地渐化。" : "邪祟受镇。")));
             return net.minecraft.world.InteractionResult.PASS;
         });
         // 拆石即刻除名（爆炸轰掉的由周期循环自愈）
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
             if (level instanceof ServerLevel server) {
-                removeStone(server, KEY_WARD, pos);
-                removeStone(server, KEY_NEUTRAL, pos);
+                for (WardEntry ward : YishuRegistries.wards()) {
+                    removeStone(server, keyOf(ward), pos);
+                }
             }
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK
@@ -95,17 +151,21 @@ public final class GuardianStoneSystem {
         if (level.getLevelData().getGameTime() % INTERVAL != 0L) {
             return;
         }
-        List<BlockPos> wardStones = healList(level, KEY_WARD, YsRegistry.ZHENZHAI_STONE);
-        for (BlockPos stone : wardStones) {
-            suppress(level, stone);
+        for (WardEntry ward : YishuRegistries.wards()) {
+            List<BlockPos> stones = healList(level, keyOf(ward), ward.block());
+            if (ward.neutralizes()) {
+                // 化煞碑只需保持清单干净（评级通道在 FengShuiEffectSystem 里查）
+                continue;
+            }
+            for (BlockPos stone : stones) {
+                ward.onTick(level, stone);
+            }
         }
-        // 化煞碑只需保持清单干净（评级通道在 FengShuiEffectSystem 里查）
-        healList(level, KEY_NEUTRAL, YsRegistry.HUASHA_STONE);
     }
 
     /** 镇宅石镇邪：半径内邪祟迟滞、虚弱。 */
-    private static void suppress(ServerLevel level, BlockPos stone) {
-        AABB box = new AABB(stone).inflate(WARD_RADIUS);
+    private static void suppress(ServerLevel level, BlockPos stone, int radius) {
+        AABB box = new AABB(stone).inflate(radius);
         List<Mob> mobs = level.getEntitiesOfClass(Mob.class, box,
                 mob -> mob instanceof Enemy && mob.isAlive());
         for (Mob mob : mobs) {
@@ -126,15 +186,35 @@ public final class GuardianStoneSystem {
      * <p>清单里记的每块碑都现场验明正身，不在了就顺手划掉。
      */
     public static boolean neutralized(ServerLevel level, BlockPos pos) {
-        for (BlockPos stone : healList(level, KEY_NEUTRAL, YsRegistry.HUASHA_STONE)) {
-            if (stone.closerThan(pos, NEUTRAL_RADIUS)) {
-                return true;
+        for (WardEntry ward : YishuRegistries.wards()) {
+            if (!ward.neutralizes()) {
+                continue;
+            }
+            for (BlockPos stone : healList(level, keyOf(ward), ward.block())) {
+                if (stone.closerThan(pos, ward.radius())) {
+                    return true;
+                }
             }
         }
         return false;
     }
 
     // ==================================================================== 清单读写
+
+    /** 由镇物种类推出清单键。 */
+    private static String keyOf(WardEntry ward) {
+        return "stones:" + ward.key() + ":";
+    }
+
+    /** 由方块反查镇物种类。 */
+    private static WardEntry wardFor(Block block) {
+        for (WardEntry ward : YishuRegistries.wards()) {
+            if (ward.block() == block) {
+                return ward;
+            }
+        }
+        return null;
+    }
 
     private static List<BlockPos> stones(ServerLevel level, String key) {
         List<BlockPos> result = new ArrayList<>();
@@ -185,7 +265,7 @@ public final class GuardianStoneSystem {
     }
 
     /** 清单自愈：把已经不再是这块石头的条目划掉。 */
-    private static List<BlockPos> healList(ServerLevel level, String key, net.minecraft.world.level.block.Block block) {
+    private static List<BlockPos> healList(ServerLevel level, String key, Block block) {
         List<BlockPos> list = stones(level, key);
         boolean changed = list.removeIf(pos ->
                 !level.getBlockState(pos).is(block));

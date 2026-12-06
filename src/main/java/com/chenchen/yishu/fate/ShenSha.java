@@ -1,5 +1,9 @@
 package com.chenchen.yishu.fate;
 
+import com.chenchen.yishu.api.ShenShaAccumulator;
+import com.chenchen.yishu.api.ShenShaMark;
+import com.chenchen.yishu.api.YishuEvents;
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.fate.GanZhi.Gan;
 import com.chenchen.yishu.fate.GanZhi.WuXing;
 import com.chenchen.yishu.fate.GanZhi.Zhi;
@@ -14,6 +18,12 @@ import java.util.List;
  * 比如带天乙贵人的命，走到哪都有人帮；带驿马的人注定奔波；带羊刃的人脾气锐利。
  * 在模组里，神煞被映射成具体的玩法倾向 —— 见 {@link #effects(java.util.List)}。
  *
+ * <p>自「附加包化」后，{@link Mark} 实现 {@link ShenShaMark} 接口并注册进
+ * {@link YishuRegistries#SHENSHA}。命中判定（{@code matches}）与效果贡献
+ * （{@code contribute}）都收进接口方法里；附属模组只要实现同一接口并注册，
+ * 就能让新神煞完整接入命盘生成、命书导出与命盘界面 —— 与内置神煞完全平权。
+ * 效果累加后再过 {@link YishuEvents#SHENSHA_CONTRIBUTE} 钩子，供附属模组做组合修正。
+ *
  * <p>所有查表规则都是传统术数里最通行的那一版（以日干查者、以年支三合查者），
  * 写成静态表而不是公式，就是为了让人一眼能核对。
  */
@@ -23,14 +33,55 @@ public final class ShenSha {
     }
 
     /**
-     * 一个神煞。
+     * 一个神煞（内置实现）。
      *
-     * @param key       稳定标识（用于本地化键 {@code shensha.yishu.<key>}）
-     * @param name      中文名
-     * @param auspice   +1 吉 / 0 中性 / -1 凶
-     * @param note      一句解释
+     * @param key     稳定标识（用于本地化键 {@code shensha.yishu.<key>}）
+     * @param name    中文名
+     * @param auspice +1 吉 / 0 中性 / -1 凶
+     * @param note    一句解释
      */
-    public record Mark(String key, String name, int auspice, String note) {
+    public record Mark(String key, String name, int auspice, String note) implements ShenShaMark {
+
+        @Override
+        public boolean matches(Bazi bazi) {
+            List<Zhi> branches = branchesOf(bazi);
+            Gan dayMaster = bazi.dayMaster();
+            Zhi anchor = bazi.year().zhi();
+            return switch (key) {
+                case "tianyi" -> branches.contains(anyOf(tianYi(dayMaster), branches));
+                case "wenchang" -> branches.contains(wenChang(dayMaster));
+                case "lushen" -> branches.contains(luShen(dayMaster));
+                case "yangren" -> branches.contains(yangRen(dayMaster));
+                case "taohua" -> branches.contains(taoHua(anchor));
+                case "yima" -> branches.contains(yiMa(anchor));
+                case "huagai" -> branches.contains(huaGai(anchor));
+                case "jiesha" -> branches.contains(jieSha(anchor));
+                case "wangshen" -> branches.contains(wangShen(anchor));
+                // 将星走 {@link #jiangXingIf} 单独路径，不参与自动遍历
+                default -> false;
+            };
+        }
+
+        @Override
+        public void contribute(ShenShaAccumulator acc) {
+            switch (key) {
+                case "tianyi" -> acc.adjustTrade(-0.06);
+                case "wenchang" -> acc.adjustXp(0.10);
+                case "lushen" -> acc.adjustLoot(0.08);
+                case "jiangxing" -> acc.adjustThreat(-0.05);
+                case "huagai" -> acc.adjustXp(0.05);
+                case "yangren" -> {
+                    acc.adjustIncoming(0.10);
+                    acc.adjustThreat(0.05);
+                }
+                case "jiesha" -> acc.adjustLoot(-0.08);
+                case "wangshen" -> acc.adjustThreat(0.10);
+                case "taohua" -> acc.adjustThreat(0.06);
+                case "yima" -> acc.adjustSpeed(0.05);
+                default -> {
+                }
+            }
+        }
     }
 
     // ---- 吉神 ----
@@ -47,12 +98,18 @@ public final class ShenSha {
     public static final Mark TAO_HUA = new Mark("taohua", "桃花", 0, "人缘极佳，但夜里也更容易招惹是非");
     public static final Mark YI_MA = new Mark("yima", "驿马", 0, "注定奔波，移动更快、跑图更省力");
 
-    private static final List<Mark> ALL = List.of(
+    private static final List<Mark> BUILTIN = List.of(
             TIAN_YI, WEN_CHANG, LU_SHEN, JIANG_XING, HUA_GAI,
             YANG_REN, JIE_SHA, WANG_SHEN, TAO_HUA, YI_MA);
 
-    public static List<Mark> all() {
-        return ALL;
+    /** 内置神煞（注册进注册表用）。 */
+    public static List<Mark> builtin() {
+        return BUILTIN;
+    }
+
+    /** 全部神煞（含附属模组/数据包注册的）。 */
+    public static List<ShenShaMark> all() {
+        return YishuRegistries.shenShaMarks();
     }
 
     // ==================================================================== 查表
@@ -142,50 +199,23 @@ public final class ShenSha {
 
     // ==================================================================== 推算
 
+    private static List<Zhi> branchesOf(Bazi bazi) {
+        return List.of(
+                bazi.year().zhi(), bazi.month().zhi(), bazi.day().zhi(), bazi.hour().zhi());
+    }
+
     /**
      * 推一盘八字的神煞。
      *
-     * <p>规则归属：
-     * <ul>
-     *   <li>天乙、文昌、禄神、羊刃 —— 看<b>日干</b>，落在四柱任一支上即算带煞；</li>
-     *   <li>桃花、驿马、华盖、劫煞、亡神 —— 看<b>年支</b>（三合局定位），同理。</li>
-     * </ul>
+     * <p>遍历注册表里全部神煞（内置 + 附属模组/数据包注册的），
+     * 逐枚按 {@code matches} 判定是否命中。
      */
-    public static List<Mark> of(Bazi bazi) {
-        List<Zhi> branches = List.of(
-                bazi.year().zhi(), bazi.month().zhi(), bazi.day().zhi(), bazi.hour().zhi());
-
-        List<Mark> result = new ArrayList<>();
-        Gan dayMaster = bazi.dayMaster();
-
-        if (branches.contains(anyOf(tianYi(dayMaster), branches))) {
-            result.add(TIAN_YI);
-        }
-        if (branches.contains(wenChang(dayMaster))) {
-            result.add(WEN_CHANG);
-        }
-        if (branches.contains(luShen(dayMaster))) {
-            result.add(LU_SHEN);
-        }
-        if (branches.contains(yangRen(dayMaster))) {
-            result.add(YANG_REN);
-        }
-
-        Zhi anchor = bazi.year().zhi();
-        if (branches.contains(taoHua(anchor))) {
-            result.add(TAO_HUA);
-        }
-        if (branches.contains(yiMa(anchor))) {
-            result.add(YI_MA);
-        }
-        if (branches.contains(huaGai(anchor))) {
-            result.add(HUA_GAI);
-        }
-        if (branches.contains(jieSha(anchor))) {
-            result.add(JIE_SHA);
-        }
-        if (branches.contains(wangShen(anchor))) {
-            result.add(WANG_SHEN);
+    public static List<ShenShaMark> of(Bazi bazi) {
+        List<ShenShaMark> result = new ArrayList<>();
+        for (ShenShaMark mark : YishuRegistries.shenShaMarks()) {
+            if (mark.matches(bazi)) {
+                result.add(mark);
+            }
         }
         return result;
     }
@@ -204,9 +234,7 @@ public final class ShenSha {
     public static Mark jiangXingIf(Bazi bazi) {
         Zhi anchor = bazi.year().zhi();
         Zhi target = trineTarget(anchor, Zhi.ZI, Zhi.WU, Zhi.YOU, Zhi.MAO);
-        List<Zhi> branches = List.of(
-                bazi.year().zhi(), bazi.month().zhi(), bazi.day().zhi(), bazi.hour().zhi());
-        return branches.contains(target) ? JIANG_XING : null;
+        return branchesOf(bazi).contains(target) ? JIANG_XING : null;
     }
 
     // ==================================================================== 效果
@@ -221,39 +249,19 @@ public final class ShenSha {
                           double incomingDamage, double xpBonus, double mobThreat) {
     }
 
-    public static Effects effects(List<Mark> marks) {
-        double trade = 1.0D;
-        double loot = 1.0D;
-        double speed = 1.0D;
-        double incoming = 1.0D;
-        double xp = 1.0D;
-        double threat = 1.0D;
-        for (Mark mark : marks) {
-            switch (mark.key()) {
-                case "tianyi" -> trade -= 0.06D;
-                case "wenchang" -> xp += 0.10D;
-                case "lushen" -> loot += 0.08D;
-                case "jiangxing" -> threat -= 0.05D;
-                case "huagai" -> xp += 0.05D;
-                case "yangren" -> {
-                    incoming += 0.10D;
-                    threat += 0.05D;
-                }
-                case "jiesha" -> loot -= 0.08D;
-                case "wangshen" -> threat += 0.10D;
-                case "taohua" -> threat += 0.06D;
-                case "yima" -> speed += 0.05D;
-                default -> {
-                }
-            }
+    public static Effects effects(List<ShenShaMark> marks) {
+        ShenShaAccumulator acc = new ShenShaAccumulator();
+        for (ShenShaMark mark : marks) {
+            mark.contribute(acc);
         }
-        return new Effects(trade, loot, speed, incoming, xp, threat);
+        YishuEvents.SHENSHA_CONTRIBUTE.invoker().contribute(marks, acc);
+        return new Effects(acc.trade(), acc.loot(), acc.speed(), acc.incoming(), acc.xp(), acc.threat());
     }
 
     /** 神煞命中的五行提示：太多凶煞时命盘偏「浊」。 */
-    public static WuXing dominantFlavor(List<Mark> marks) {
+    public static WuXing dominantFlavor(List<ShenShaMark> marks) {
         int negative = 0;
-        for (Mark mark : marks) {
+        for (ShenShaMark mark : marks) {
             if (mark.auspice() < 0) {
                 negative++;
             }

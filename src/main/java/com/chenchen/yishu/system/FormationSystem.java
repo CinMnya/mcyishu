@@ -1,5 +1,7 @@
 package com.chenchen.yishu.system;
 
+import com.chenchen.yishu.api.FormationEntry;
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.dimension.DimensionProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -61,6 +63,57 @@ public final class FormationSystem {
         }
     }
 
+    /** 内置阵法种类（注册进 {@link YishuRegistries#FORMATION} 用）。 */
+    public enum FormationKind implements FormationEntry {
+        BAGUA("bagua", "八卦阵"),
+        BEIDOU("beidou", "北斗阵"),
+        ZHAOCAI("zhaocai", "招财阵");
+
+        private final String key;
+        private final String zh;
+
+        FormationKind(String key, String zh) {
+            this.key = key;
+            this.zh = zh;
+        }
+
+        @Override
+        public String key() {
+            return this.key;
+        }
+
+        @Override
+        public String zh() {
+            return this.zh;
+        }
+
+        @Override
+        public void applyTick(ServerPlayer player, ServerLevel level, BlockPos center) {
+            switch (this) {
+                case BAGUA -> {
+                    player.addEffect(new MobEffectInstance(
+                            MobEffects.RESISTANCE, INTERVAL * 2, 0, true, false, true));
+                    player.addEffect(new MobEffectInstance(
+                            MobEffects.REGENERATION, INTERVAL * 2, 0, true, false, true));
+                    suppressHostiles(level, center);
+                }
+                case BEIDOU -> {
+                    player.addEffect(new MobEffectInstance(
+                            MobEffects.NIGHT_VISION, INTERVAL * 4, 0, true, false, true));
+                    player.addEffect(new MobEffectInstance(
+                            MobEffects.SPEED, INTERVAL * 2, 1, true, false, true));
+                }
+                case ZHAOCAI -> player.addEffect(new MobEffectInstance(
+                        MobEffects.LUCK, INTERVAL * 4, 1, true, false, true));
+            }
+        }
+    }
+
+    /** 内置阵法（注册进注册表用）。 */
+    public static List<FormationKind> builtin() {
+        return List.of(FormationKind.BAGUA, FormationKind.BEIDOU, FormationKind.ZHAOCAI);
+    }
+
     // ==================================================================== 布阵
 
     /**
@@ -75,12 +128,8 @@ public final class FormationSystem {
                 pos.getX(), pos.getY(), pos.getZ(), epochDay);
         YishuData.of(level).put(KEY_FORMATION + player.getGameProfile().name(), encode(formation));
 
-        String name = switch (kind) {
-            case "bagua" -> "八卦阵";
-            case "beidou" -> "北斗阵";
-            case "zhaocai" -> "招财阵";
-            default -> "无名之阵";
-        };
+        FormationEntry entry = YishuRegistries.formation(kind);
+        String name = entry != null ? entry.zh() : "无名之阵";
         return name + "已布下：阵眼 (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()
                 + ")，方圆 " + RADIUS + " 格，天明即散。";
     }
@@ -117,24 +166,9 @@ public final class FormationSystem {
                 continue;
             }
             BlockPos center = new BlockPos(formation.x(), formation.y(), formation.z());
-            switch (formation.kind()) {
-                case "bagua" -> {
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.RESISTANCE, INTERVAL * 2, 0, true, false, true));
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.REGENERATION, INTERVAL * 2, 0, true, false, true));
-                    suppressHostiles(level, center);
-                }
-                case "beidou" -> {
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.NIGHT_VISION, INTERVAL * 4, 0, true, false, true));
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.SPEED, INTERVAL * 2, 1, true, false, true));
-                }
-                case "zhaocai" -> player.addEffect(new MobEffectInstance(
-                        MobEffects.LUCK, INTERVAL * 4, 1, true, false, true));
-                default -> {
-                }
+            FormationEntry entry = YishuRegistries.formation(formation.kind());
+            if (entry != null) {
+                entry.applyTick(player, level, center);
             }
         }
     }

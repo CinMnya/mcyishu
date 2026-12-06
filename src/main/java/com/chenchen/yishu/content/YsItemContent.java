@@ -269,7 +269,9 @@ public final class YsItemContent {
         private InteractionResult reportField(ServerLevel server, Player player, BlockPos pos,
                                               DimensionProfile dimension) {
             FengShuiField.Sample sample = TerrainQi.sample(server, dimension, pos.getX(), pos.getZ());
-            FengShuiField.Grade grade = sample.grade(dimension);
+            // 第 31 轮：四维咬合 —— 同一块地，对不同命格的人吉凶不同
+            FengShuiField.PersonalBias bias = personalBias(server, player, dimension);
+            FengShuiField.Grade grade = sample.personalGrade(dimension, bias);
             boolean professional = player instanceof ServerPlayer sp && TutorialSystem.professional(sp);
 
             List<String> lines = new ArrayList<>();
@@ -277,6 +279,10 @@ public final class YsItemContent {
             // ---- 第二层 · 白话（玩家真正要读的）----
             lines.add(PlainSpeak.gradePlain(grade) + "。" + PlainSpeak.gradeAdvice(grade) + "。");
             lines.add(PlainSpeak.qiPlain(sample) + "。");
+            String biasNote = sample.biasNote(dimension, bias);
+            if (biasNote != null) {
+                lines.add("§6【命格共鸣】§f" + biasNote + "。");
+            }
             String better = PlainSpeak.betterDirection(server.getSeed(), dimension,
                     pos.getX(), pos.getZ(), 48);
             if (better != null && grade != FengShuiField.Grade.GREAT_LUCK) {
@@ -326,6 +332,19 @@ public final class YsItemContent {
                 }
             }
             return InteractionResult.SUCCESS_SERVER;
+        }
+
+        /** 四维咬合：人和（喜用神）× 天时（流年）× 因果（功德）。 */
+        private static FengShuiField.PersonalBias personalBias(ServerLevel level, Player player,
+                                                               DimensionProfile dimension) {
+            if (!(player instanceof ServerPlayer sp)) {
+                return FengShuiField.PersonalBias.NONE;
+            }
+            FateProfile profile = FateProfile.of(level.getSeed(), sp.getGameProfile().name());
+            long epochDay = level.getOverworldClockTime() / 24000L;
+            var yearElement = Yun.liuNian(level.getSeed(), dimension.shortKey(), epochDay).gan().wuXing();
+            long merit = com.chenchen.yishu.system.MeritSystem.meritOf(level, sp);
+            return FengShuiField.PersonalBias.of(profile.yongShen(), yearElement, merit);
         }
     }
 

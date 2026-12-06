@@ -1,5 +1,6 @@
 package com.chenchen.yishu.client.screen;
 
+import com.chenchen.yishu.api.ShenShaMark;
 import com.chenchen.yishu.client.ClientFateState;
 import com.chenchen.yishu.client.YishuClient;
 import com.chenchen.yishu.core.StableKey;
@@ -258,15 +259,15 @@ public class BaziScreen extends Screen {
         }
         context.text(this.font, "神煞", x, y, 0xFF8A8070, false);
 
-        List<ShenSha.Mark> marks = new ArrayList<>(ShenSha.of(this.bazi));
-        ShenSha.Mark jiangXing = ShenSha.jiangXingIf(this.bazi);
+        List<ShenShaMark> marks = new ArrayList<>(ShenSha.of(this.bazi));
+        ShenShaMark jiangXing = ShenSha.jiangXingIf(this.bazi);
         if (jiangXing != null) {
             marks.add(jiangXing);
         }
 
         int lineY = y + 12;
         int shown = 0;
-        for (ShenSha.Mark mark : marks) {
+        for (ShenShaMark mark : marks) {
             if (shown++ >= 6) {
                 context.text(this.font, "… 共 " + marks.size() + " 项",
                         x, lineY, 0xFF6A6A5A, false);

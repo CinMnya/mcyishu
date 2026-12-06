@@ -14,6 +14,7 @@ plugins {
 }
 
 apply plugin: 'net.fabricmc.fabric-loom'   // ← MC 26.x 未混淆线
+apply plugin: 'maven-publish'              // 发布到 mavenLocal / GitHub Packages，供附属模组依赖
 
 version = "${mod_version}+${minecraft_version}"
 group = maven_group
@@ -43,6 +44,7 @@ dependencies {
 java {
     sourceCompatibility = JavaVersion.toVersion(25)
     targetCompatibility = JavaVersion.toVersion(25)
+    withSourcesJar()   // 附属模组依赖时附带源码，便于查看 API
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -68,3 +70,29 @@ tasks.register('collectArtifact', Copy) {
 }
 
 tasks.named('build').configure { dependsOn 'collectArtifact' }
+
+// ==================================================================== 发布（供附属模组依赖）
+// 把易枢发布到 Maven，让 addon mod 通过坐标 `com.chenchen.yishu:yishu:<version>` 依赖：
+//   gradle publishToMavenLocal        → 发布到本地 ~/.m2（开发期最常用）
+//   gradle publishToGitHubPackages    → 发布到 GitHub Packages（需设 GITHUB_ACTOR / GITHUB_TOKEN）
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            groupId = maven_group
+            artifactId = archives_base_name
+            version = project.version
+            from components.java
+        }
+    }
+    repositories {
+        mavenLocal()
+        maven {
+            name = 'GitHubPackages'
+            url = uri('https://maven.pkg.github.com/CinMnya/mcyishu')
+            credentials {
+                username = System.getenv('GITHUB_ACTOR') ?: ''
+                password = System.getenv('GITHUB_TOKEN') ?: ''
+            }
+        }
+    }
+}

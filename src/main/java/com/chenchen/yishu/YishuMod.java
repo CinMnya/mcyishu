@@ -1,7 +1,12 @@
 package com.chenchen.yishu;
 
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.building.BuildingFate;
+import com.chenchen.yishu.building.Ruins;
 import com.chenchen.yishu.dimension.DimensionProfile;
+import com.chenchen.yishu.divination.MinorSchools;
+import com.chenchen.yishu.fate.FateProfile;
+import com.chenchen.yishu.fate.ShenSha;
 import com.chenchen.yishu.fengshui.FengShuiField;
 import com.chenchen.yishu.fengshui.TerrainQi;
 import com.chenchen.yishu.fengshui.FengShuiSystems;
@@ -14,6 +19,7 @@ import com.chenchen.yishu.system.YishuData;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -64,6 +70,15 @@ public class YishuMod implements ModInitializer {
         LOGGER.info("[Yishu] 易枢加载中 —— 命理、风水、六爻三盘将起。");
 
         attempt("配置", YishuConfig::get);
+        attempt("扩展注册表", YishuRegistries::init);
+        attempt("内置术数", YishuMod::registerBuiltinSchools);
+        attempt("内置神煞", YishuMod::registerBuiltinShenSha);
+        attempt("内置宜忌", YishuMod::registerBuiltinAlmanac);
+        attempt("内置梦境", YishuMod::registerBuiltinDreams);
+        attempt("内置面相", YishuMod::registerBuiltinFaces);
+        attempt("内置遗迹", YishuMod::registerBuiltinRuins);
+        attempt("内置阵法", YishuMod::registerBuiltinFormations);
+        attempt("内置镇物", YishuMod::registerBuiltinWards);
         attempt("灵兽", com.chenchen.yishu.spirit.YsMobs::register);
         attempt("物品与方块", YsRegistry::bootstrap);
         attempt("村民职业", com.chenchen.yishu.integration.YsVillagerContent::register);
@@ -87,6 +102,68 @@ public class YishuMod implements ModInitializer {
         attempt("动土吉凶", com.chenchen.yishu.system.DayActionHook::register);
 
         LOGGER.info("[Yishu] 加载完成。同一个种子下的每一卦、每一张命盘、每一处风水，都将是唯一的。");
+    }
+
+    /** 把内置术数门派注册进扩展注册表，供指令与附属模组识别。 */
+    private static void registerBuiltinSchools() {
+        for (MinorSchools.School school : MinorSchools.School.values()) {
+            Registry.register(YishuRegistries.SCHOOL, id(school.key()), school);
+        }
+    }
+
+    /** 把内置神煞注册进扩展注册表。 */
+    private static void registerBuiltinShenSha() {
+        for (ShenSha.Mark mark : ShenSha.builtin()) {
+            Registry.register(YishuRegistries.SHENSHA, id(mark.key()), mark);
+        }
+    }
+
+    /** 把内置黄历宜忌注册进扩展注册表。 */
+    private static void registerBuiltinAlmanac() {
+        for (FengShuiSystems.Almanac.Item item : FengShuiSystems.Almanac.builtin()) {
+            Registry.register(YishuRegistries.ALMANAC, id(item.key()), item);
+        }
+    }
+
+    /** 把内置梦境注册进扩展注册表。 */
+    private static void registerBuiltinDreams() {
+        List<com.chenchen.yishu.system.DreamSystem.Dream> dreams =
+                com.chenchen.yishu.system.DreamSystem.builtin();
+        for (int i = 0; i < dreams.size(); i++) {
+            Registry.register(YishuRegistries.DREAM, id("dream_" + i), dreams.get(i));
+        }
+    }
+
+    /** 把内置面相注册进扩展注册表。 */
+    private static void registerBuiltinFaces() {
+        List<com.chenchen.yishu.system.Physiognomy.FaceTag> faces =
+                com.chenchen.yishu.system.Physiognomy.builtin();
+        for (int i = 0; i < faces.size(); i++) {
+            Registry.register(YishuRegistries.FACE, id("face_" + i), faces.get(i));
+        }
+    }
+
+    /** 把内置遗迹注册进扩展注册表。 */
+    private static void registerBuiltinRuins() {
+        for (Ruins.RuinType ruin : Ruins.builtin()) {
+            Registry.register(YishuRegistries.RUIN, id(ruin.key()), ruin);
+        }
+    }
+
+    /** 把内置阵法注册进扩展注册表。 */
+    private static void registerBuiltinFormations() {
+        for (com.chenchen.yishu.system.FormationSystem.FormationKind formation :
+                com.chenchen.yishu.system.FormationSystem.builtin()) {
+            Registry.register(YishuRegistries.FORMATION, id(formation.key()), formation);
+        }
+    }
+
+    /** 把内置镇物注册进扩展注册表。 */
+    private static void registerBuiltinWards() {
+        for (com.chenchen.yishu.system.GuardianStoneSystem.Ward ward :
+                com.chenchen.yishu.system.GuardianStoneSystem.builtin()) {
+            Registry.register(YishuRegistries.WARD, id(ward.key()), ward);
+        }
     }
 
     private static void attempt(String name, Runnable action) {
@@ -294,6 +371,17 @@ public class YishuMod implements ModInitializer {
             ServerTickEvents.END_LEVEL_TICK.register(FengShuiEffectSystem::tickLevel);
         }
 
+        /** 四维咬合：人和（喜用神）× 天时（流年）× 因果（功德）。 */
+        private static FengShuiField.PersonalBias personalBias(ServerLevel level, ServerPlayer player,
+                                                               DimensionProfile dimension) {
+            FateProfile profile = FateProfile.of(level.getSeed(), player.getGameProfile().name());
+            long epochDay = level.getOverworldClockTime() / 24000L;
+            var yearElement = com.chenchen.yishu.fate.Yun.liuNian(level.getSeed(),
+                    dimension.shortKey(), epochDay).gan().wuXing();
+            long merit = com.chenchen.yishu.system.MeritSystem.meritOf(level, player);
+            return FengShuiField.PersonalBias.of(profile.yongShen(), yearElement, merit);
+        }
+
         private static void tickLevel(ServerLevel level) {
             if (level.getLevelData().getGameTime() % INTERVAL != 0L) {
                 return;
@@ -312,7 +400,10 @@ public class YishuMod implements ModInitializer {
                 }
                 FengShuiField.Sample sample = TerrainQi.sample(level, dimension,
                         player.blockPosition().getX(), player.blockPosition().getZ());
-                FengShuiField.Grade grade = sample.grade(dimension);
+                // 第 31 轮：四维咬合 —— 用个人化评级替掉客观评级
+                // 喜用神（人和）、流年（天时）、功德（因果）会同时作用到粒子 / 边框 / buff / 伤害
+                FengShuiField.PersonalBias bias = personalBias(level, player, dimension);
+                FengShuiField.Grade grade = sample.personalGrade(dimension, bias);
                 FengShuiSystems.Effects effects = FengShuiSystems.Effects.of(grade);
 
                 // 香炉净化：附近有燃香则把评级往上抬一档

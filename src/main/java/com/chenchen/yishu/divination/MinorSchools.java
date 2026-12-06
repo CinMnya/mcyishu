@@ -1,5 +1,9 @@
 package com.chenchen.yishu.divination;
 
+import com.chenchen.yishu.api.DivinationSchool;
+import com.chenchen.yishu.api.DivinationVerdict;
+import com.chenchen.yishu.api.YishuEvents;
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.calendar.YishuCalendar;
 import com.chenchen.yishu.core.StableKey;
 import com.chenchen.yishu.core.YishuRandom;
@@ -15,9 +19,14 @@ import java.util.List;
  * 给出同一段说得通、且能推着玩家做点什么的话</b>。所以这里把它们收进
  * 一张枚举表，每门一个纯函数，共用 {@link StableKey} 派生随机流。
  *
+ * <p>自「附加包化」后，{@link School} 实现 {@link DivinationSchool} 接口，
+ * 并注册进 {@link YishuRegistries#SCHOOL}；附属模组只要实现同一接口并注册，
+ * 就能被 {@code /yishu oracle <key>} 与 {@link #read} 识别，与内置门派平权。
+ * 统一入口先过 {@link YishuEvents#SCHOOL_READ} 钩子，再落到门派自己的起卦逻辑。
+ *
  * <p>刻意不做成「又一个菜单」：断语里带的是<b>可执行的方向</b>
  * （宜往哪个方位、宜种什么、该不该动土、这只村民值不值得招募），
- * 上层系统可以直接读 {@link Verdict#blessing()} 当系数用。
+ * 上层系统可以直接读 {@link DivinationVerdict#blessing()} 当系数用。
  * 时间、节气、二十八宿全部来自 {@link YishuCalendar}，和时钟是同一套底层。
  */
 public final class MinorSchools {
@@ -25,8 +34,8 @@ public final class MinorSchools {
     private MinorSchools() {
     }
 
-    /** 本层支持的门派。指令参数用这里的英文 key。 */
-    public enum School {
+    /** 本层支持的门派（内置）。指令参数用这里的英文 key。 */
+    public enum School implements DivinationSchool {
         QIZHENG("qizheng", "七政四余", "星命 · 观星台与流年星象"),
         MEIHUA("meihua", "梅花易数", "轻量起卦 · 即时占卜"),
         XIAOLIUREN("xiaoliuren", "小六壬", "掌上速断 · 前期快捷占"),
@@ -51,61 +60,63 @@ public final class MinorSchools {
             this.note = note;
         }
 
+        @Override
         public String key() {
             return this.key;
         }
 
+        @Override
         public String zh() {
             return this.zh;
         }
 
+        @Override
         public String note() {
             return this.note;
         }
 
-        public static School of(String key) {
-            for (School school : values()) {
-                if (school.key.equals(key) || school.key.startsWith(key)) {
-                    return school;
-                }
-            }
-            return null;
+        @Override
+        public DivinationVerdict read(long worldSeed, YishuRandom random, String subject,
+                                      YishuCalendar.Moment moment) {
+            return switch (this) {
+                case QIZHENG -> qiZheng(random, moment);
+                case MEIHUA -> meiHua(random, moment);
+                case XIAOLIUREN -> xiaoLiuRen(random);
+                case ZERI -> zeRi(random, moment);
+                case XIANGSHU -> xiangShu(random, subject);
+                case CIZI -> ceZi(random, subject);
+                case QIANWEN -> qianWen(random);
+                case JIEMENG -> jieMeng(random, moment);
+                case KANYU -> kanYu(random, moment);
+                case ZHENPAN -> zhenPan(random);
+                case YINDE -> yinDe(random, subject);
+                case TAIYI -> taiYi(worldSeed, subject, moment);
+            };
+        }
+
+        /** 按 key 查门派（含附属模组注册的）。 */
+        public static DivinationSchool of(String key) {
+            return YishuRegistries.school(key);
         }
     }
 
-    /**
-     * 一次解读。
-     *
-     * @param blessing 供上层机制使用的系数（-1 凶 ~ +1 吉），不是惩罚值
-     */
-    public record Verdict(School school, String title, List<String> lines, double blessing) {
-    }
-
-    /** 统一入口。 */
-    public static Verdict read(School school, long worldSeed, String subject,
-                               YishuCalendar.Moment moment) {
+    /** 统一入口。先过事件钩子，再落到门派自己的起卦逻辑。 */
+    public static DivinationVerdict read(DivinationSchool school, long worldSeed, String subject,
+                                         YishuCalendar.Moment moment) {
         YishuRandom random = StableKey.of(worldSeed, "school:" + school.key())
                 .add(subject).add(moment.epochDay()).add(moment.hourIndex()).random();
-        return switch (school) {
-            case QIZHENG -> qiZheng(random, moment);
-            case MEIHUA -> meiHua(random, moment);
-            case XIAOLIUREN -> xiaoLiuRen(random);
-            case ZERI -> zeRi(random, moment);
-            case XIANGSHU -> xiangShu(random, subject);
-            case CIZI -> ceZi(random, subject);
-            case QIANWEN -> qianWen(random);
-            case JIEMENG -> jieMeng(random, moment);
-            case KANYU -> kanYu(random, moment);
-            case ZHENPAN -> zhenPan(random);
-            case YINDE -> yinDe(random, subject);
-            case TAIYI -> taiYi(worldSeed, subject, moment);
-        };
+        DivinationVerdict intercepted = YishuEvents.SCHOOL_READ.invoker()
+                .read(school, worldSeed, random, subject, moment);
+        if (intercepted != null) {
+            return intercepted;
+        }
+        return school.read(worldSeed, random, subject, moment);
     }
 
-    /** 列出全部门派（指令帮助用）。 */
+    /** 列出全部门派（指令帮助用），含附属模组注册的。 */
     public static List<String> catalogue() {
         List<String> lines = new ArrayList<>();
-        for (School school : School.values()) {
+        for (DivinationSchool school : YishuRegistries.schools()) {
             lines.add("§b" + school.key() + "§f —— " + school.zh() + "：" + school.note());
         }
         return lines;
@@ -113,7 +124,7 @@ public final class MinorSchools {
 
     // ==================================================================== 各门
 
-    private static Verdict qiZheng(YishuRandom r, YishuCalendar.Moment m) {
+    private static DivinationVerdict qiZheng(YishuRandom r, YishuCalendar.Moment m) {
         String[] stars = {"紫微", "天府", "太阴", "太阳", "贪狼", "巨门", "廉贞", "武曲"};
         String star = stars[r.nextInt(stars.length)];
         String mansion = YishuCalendar.MANSIONS[m.mansion()];
@@ -127,7 +138,7 @@ public final class MinorSchools {
                 good ? 0.6D : -0.2D);
     }
 
-    private static Verdict meiHua(YishuRandom r, YishuCalendar.Moment m) {
+    private static DivinationVerdict meiHua(YishuRandom r, YishuCalendar.Moment m) {
         int upper = r.nextInt(0, 7);
         int lower = r.nextInt(0, 7);
         int moving = r.nextInt(1, 6);
@@ -142,7 +153,7 @@ public final class MinorSchools {
                 bodyUse ? 0.5D : -0.3D);
     }
 
-    private static Verdict xiaoLiuRen(YishuRandom r) {
+    private static DivinationVerdict xiaoLiuRen(YishuRandom r) {
         String[] stations = {"大安", "留连", "速喜", "赤口", "小吉", "空亡"};
         String[] advice = {
                 "§a大安：事稳，原地守住即可。", "§e留连：事有牵扯，缓一日再看。",
@@ -157,7 +168,7 @@ public final class MinorSchools {
                 index == 0 || index == 2 || index == 4 ? 0.4D : -0.25D);
     }
 
-    private static Verdict zeRi(YishuRandom r, YishuCalendar.Moment m) {
+    private static DivinationVerdict zeRi(YishuRandom r, YishuCalendar.Moment m) {
         String[] acts = {"动土", "安床", "开门", "播种", "开矿", "远行", "立契"};
         String act = acts[r.nextInt(acts.length)];
         boolean favorable = m.almanac().stream()
@@ -170,7 +181,7 @@ public final class MinorSchools {
                 favorable ? 0.55D : 0.05D);
     }
 
-    private static Verdict xiangShu(YishuRandom r, String subject) {
+    private static DivinationVerdict xiangShu(YishuRandom r, String subject) {
         String[] marks = {"贵相", "破相", "财帛宫饱满", "官禄宫明朗", "迁移宫有光", "疾厄宫微滞"};
         String mark = marks[r.nextInt(marks.length)];
         boolean noble = mark.equals("贵相") || mark.equals("财帛宫饱满");
@@ -182,7 +193,7 @@ public final class MinorSchools {
                 noble ? 0.7D : -0.1D);
     }
 
-    private static Verdict ceZi(YishuRandom r, String subject) {
+    private static DivinationVerdict ceZi(YishuRandom r, String subject) {
         String[] words = {"亨", "贞", "泰", "谦", "豫", "蹇"};
         String[] notes = {
                 "亨通，宜行", "守贞，宜固", "安泰，宜居", "谦下，宜藏",
@@ -197,7 +208,7 @@ public final class MinorSchools {
                 index < 4 ? 0.35D : -0.2D);
     }
 
-    private static Verdict qianWen(YishuRandom r) {
+    private static DivinationVerdict qianWen(YishuRandom r) {
         String[] signs = {"上上", "上吉", "中吉", "中平", "下下"};
         String[] poems = {
                 "云开月正明，前程无阻。", "舟行浅水，慢则安稳。",
@@ -212,7 +223,7 @@ public final class MinorSchools {
                 0.8D - index * 0.4D);
     }
 
-    private static Verdict jieMeng(YishuRandom r, YishuCalendar.Moment m) {
+    private static DivinationVerdict jieMeng(YishuRandom r, YishuCalendar.Moment m) {
         String[] dreams = {"登高", "涉水", "故人", "失物", "雷雨", "花开"};
         String[] omens = {
                 "主进益，宜登高远行。", "主财流动，留意水边。", "主旧缘，宜回访故地。",
@@ -226,7 +237,7 @@ public final class MinorSchools {
                 index == 0 || index == 5 ? 0.4D : -0.15D);
     }
 
-    private static Verdict kanYu(YishuRandom r, YishuCalendar.Moment m) {
+    private static DivinationVerdict kanYu(YishuRandom r, YishuCalendar.Moment m) {
         String[] schools = {"玄空飞星", "八宅", "三合", "峦头理气"};
         String school = schools[r.nextInt(schools.length)];
         int star = r.nextInt(1, 9);
@@ -240,7 +251,7 @@ public final class MinorSchools {
                 lucky ? 0.6D : -0.2D);
     }
 
-    private static Verdict zhenPan(YishuRandom r) {
+    private static DivinationVerdict zhenPan(YishuRandom r) {
         String[] arrays = {"八卦阵", "九宫阵", "聚灵阵"};
         String array = arrays[r.nextInt(arrays.length)];
         return verdict(School.ZHENPAN, "阵盘 · " + array, List.of(
@@ -249,7 +260,7 @@ public final class MinorSchools {
                 "§a阵成后范围内气场微增，作物与炼制略快。"), 0.35D);
     }
 
-    private static Verdict yinDe(YishuRandom r, String subject) {
+    private static DivinationVerdict yinDe(YishuRandom r, String subject) {
         int merit = r.nextInt(0, 100);
         String tier = merit > 75 ? "阴德厚" : merit > 40 ? "积善有余" : "尚浅";
         return verdict(School.YINDE, "因果功德 · " + subject, List.of(
@@ -260,14 +271,15 @@ public final class MinorSchools {
                 (merit - 50) / 50.0D);
     }
 
-    private static Verdict taiYi(long seed, String subject, YishuCalendar.Moment m) {
+    private static DivinationVerdict taiYi(long seed, String subject, YishuCalendar.Moment m) {
         TaiYi.Chart chart = TaiYi.cast(seed, m.year(), subject);
         double blessing = chart.superior() > 0 ? 0.5D : chart.superior() < 0 ? -0.2D : 0.1D;
-        return new Verdict(School.TAIYI, "太乙神数 · " + chart.summary(),
+        return DivinationVerdict.of(School.TAIYI, "太乙神数 · " + chart.summary(),
                 TaiYi.lines(chart), blessing);
     }
 
-    private static Verdict verdict(School school, String title, List<String> lines, double blessing) {
-        return new Verdict(school, title, lines, blessing);
+    private static DivinationVerdict verdict(DivinationSchool school, String title,
+                                             List<String> lines, double blessing) {
+        return DivinationVerdict.of(school, title, lines, blessing);
     }
 }

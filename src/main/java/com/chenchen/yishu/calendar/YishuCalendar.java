@@ -1,5 +1,6 @@
 package com.chenchen.yishu.calendar;
 
+import com.chenchen.yishu.api.AlmanacEntry;
 import com.chenchen.yishu.dimension.DimensionProfile;
 import com.chenchen.yishu.fate.Bazi;
 import com.chenchen.yishu.fate.FateCalendar;
@@ -104,7 +105,7 @@ public final class YishuCalendar {
      */
     public record Moment(long epochDay, int year, int month, int day,
                          int hour, int hourIndex, int solarTerm, int mansion,
-                         List<Pair> pillars, List<Almanac.Item> almanac,
+                         List<Pair> pillars, List<AlmanacEntry> almanac,
                          String taiSuiDir, String clash) {
 
         public String dateText() {
@@ -232,7 +233,7 @@ public final class YishuCalendar {
         Pair hourPillar = FateCalendar.hourPillar(dayPillar, clampedHour);
         List<Pair> pillars = List.of(yearPillar, monthPillar, dayPillar, hourPillar);
 
-        List<Almanac.Item> almanac = Almanac.ofDay(worldSeed, dimension, epochDay);
+        List<AlmanacEntry> almanac = Almanac.ofDay(worldSeed, dimension, epochDay);
         String taiSuiDir = TaiSui.directionName(year);
 
         int branch = dayPillar.zhi().ordinal() % 12;
@@ -253,7 +254,7 @@ public final class YishuCalendar {
         lines.add("太岁在 §b" + moment.taiSuiDir + "§f · " + moment.clash);
         lines.add("");
         lines.add("§6—— 今日宜忌 ——");
-        for (Almanac.Item item : moment.almanac()) {
+        for (AlmanacEntry item : moment.almanac()) {
             lines.add((item.favorable() ? "§a" : "§c") + item.describe());
         }
         lines.add("");

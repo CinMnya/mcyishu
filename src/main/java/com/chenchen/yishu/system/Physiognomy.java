@@ -1,6 +1,8 @@
 package com.chenchen.yishu.system;
 
 import com.chenchen.yishu.YishuMod;
+import com.chenchen.yishu.api.FaceEntry;
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.core.StableKey;
 import com.chenchen.yishu.registry.YsRegistry;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -42,10 +44,12 @@ public final class Physiognomy {
     private static final String KEY_RECRUITED = "face:";
 
     /** 一张面相。 */
-    public record FaceTag(String zh, String desc, int luck) {
+    public record FaceTag(String zh, String desc, int luck) implements FaceEntry {
     }
 
-    private static final List<FaceTag> FACES = List.of(
+    /** 内置面相（注册进 {@link YishuRegistries#FACE} 用）。 */
+    public static List<FaceTag> builtin() {
+        return List.of(
             new FaceTag("贵相", "额阔眉清，双目有神。此人大贵，与其相交，事事便宜。", 3),
             new FaceTag("富相", "鼻丰颧挺，耳厚垂珠。此人积财有道，买卖上最见诚意。", 2),
             new FaceTag("寿相", "眉长过目，面色温润。此人福寿绵长，与他处得久便知。", 2),
@@ -53,16 +57,21 @@ public final class Physiognomy {
             new FaceTag("平相", "五官端正，不骄不矜。寻常人，寻常日子，寻常买卖。", 0),
             new FaceTag("破相", "眉乱眼浮，法令紧绷。此人命途多舛，买卖上要留个心眼。", -1),
             new FaceTag("贫相", "面薄唇掀，行坐不安。此人身在困顿，讨价还价锱铢必较。", -2)
-    );
+        );
+    }
 
     public static void register() {
         UseEntityCallback.EVENT.register(Physiognomy::onUseEntity);
     }
 
     /** 面相由 UUID 定死：同一个村民永远同一张脸。 */
-    public static FaceTag faceOf(UUID id) {
-        int index = StableKey.of("face").add(id.toString()).random().nextInt(FACES.size());
-        return FACES.get(index);
+    public static FaceEntry faceOf(UUID id) {
+        List<FaceEntry> faces = YishuRegistries.faces();
+        if (faces.isEmpty()) {
+            return new FaceTag("平相", "五官端正，不骄不矜。寻常人，寻常日子，寻常买卖。", 0);
+        }
+        int index = StableKey.of("face").add(id.toString()).random().nextInt(faces.size());
+        return faces.get(index);
     }
 
     private static InteractionResult onUseEntity(Player player, net.minecraft.world.level.Level level,
@@ -78,7 +87,7 @@ public final class Physiognomy {
         }
 
         ServerLevel server = (ServerLevel) level;
-        FaceTag face = faceOf(villager.getUUID());
+        FaceEntry face = faceOf(villager.getUUID());
         String villagerName = villager.getName().getString();
         java.util.List<String> lines = new java.util.ArrayList<>();
         lines.add("§6" + villagerName + "§f 面呈 §b" + face.zh() + "§f。");

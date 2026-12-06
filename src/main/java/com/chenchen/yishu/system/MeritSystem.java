@@ -1,6 +1,7 @@
 package com.chenchen.yishu.system;
 
 import com.chenchen.yishu.YishuMod;
+import com.chenchen.yishu.api.YishuEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -84,16 +85,30 @@ public final class MeritSystem {
             return net.minecraft.world.InteractionResult.PASS;
         }
 
+        long delta = 0L;
+        String note = null;
+        String action = null;
+
         // 金苹果点化僵尸村民：大功德
         if (entity instanceof ZombieVillager && stack.is(net.minecraft.world.item.Items.GOLDEN_APPLE)) {
-            addMerit((ServerLevel) level, serverPlayer, 10,
-                    "以金引阳，僵尸村民有望复为人身。功德 +10");
+            delta = 10L;
+            note = "以金引阳，僵尸村民有望复为人身。功德 +10";
+            action = "cure_zombie";
+        } else if (entity instanceof Animal animal && animal.isFood(stack) && animal.getAge() == 0) {
+            // 喂饱牲畜（喂养成功与否原版说了算，这里只记心意的份）
+            delta = 2L;
+            action = "feed_animal";
+        }
+        if (action == null) {
             return net.minecraft.world.InteractionResult.PASS;
         }
 
-        // 喂饱牲畜（喂养成功与否原版说了算，这里只记心意的份）
-        if (entity instanceof Animal animal && animal.isFood(stack) && animal.getAge() == 0) {
-            addMerit((ServerLevel) level, serverPlayer, 2, null);
+        Integer extra = YishuEvents.MERIT_DELTA.invoker().delta(serverPlayer, entity, action);
+        if (extra != null) {
+            delta += extra;
+        }
+        if (delta != 0L) {
+            addMerit((ServerLevel) level, serverPlayer, delta, note);
         }
         return net.minecraft.world.InteractionResult.PASS;
     }
@@ -104,13 +119,24 @@ public final class MeritSystem {
             return;
         }
         int loss = 0;
+        String action = null;
         if (entity instanceof Villager || entity instanceof IronGolem) {
             loss = -6;
+            action = "kill_villager";
         } else if (com.chenchen.yishu.spirit.YsMobs.isModdedSpirit(entity)) {
             // 灵兽（模组生物）通灵性，杀之损德
             loss = -6;
+            action = "kill_spirit";
         } else if (entity instanceof Animal) {
             loss = -2;
+            action = "kill_animal";
+        }
+        if (action == null) {
+            return;
+        }
+        Integer extra = YishuEvents.MERIT_DELTA.invoker().delta(killer, entity, action);
+        if (extra != null) {
+            loss += extra;
         }
         if (loss != 0) {
             addMerit((ServerLevel) entity.level(), killer, loss, null);

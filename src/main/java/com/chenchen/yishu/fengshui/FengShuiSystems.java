@@ -1,6 +1,8 @@
 package com.chenchen.yishu.fengshui;
 
 import com.chenchen.yishu.YishuConfig;
+import com.chenchen.yishu.api.AlmanacEntry;
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.core.StableKey;
 import com.chenchen.yishu.core.YishuRandom;
 import com.chenchen.yishu.dimension.DimensionProfile;
@@ -255,15 +257,13 @@ public final class FengShuiSystems {
         }
 
         /** 一条宜忌。 */
-        public record Item(String key, String zh, boolean favorable, int magnitude) {
-
-            public String describe() {
-                return (this.favorable ? "宜 " : "忌 ") + this.zh;
-            }
+        public record Item(String key, String zh, boolean favorable, int magnitude)
+                implements AlmanacEntry {
         }
 
-        /** 全部可出现的条目。 */
-        private static final List<Item> POOL = List.of(
+        /** 内置可出现的条目（注册进 {@link YishuRegistries#ALMANAC} 用）。 */
+        public static List<Item> builtin() {
+            return List.of(
                 new Item("dig", "动土兴建", true, 8),
                 new Item("mine", "入地采掘", true, 8),
                 new Item("trade", "交易买卖", true, 7),
@@ -288,20 +288,21 @@ public final class FengShuiSystems {
                 new Item("night_forbid", "夜间外出", false, 9),
                 new Item("water_forbid", "涉水渡河", false, 7),
                 new Item("fire_forbid", "近火用炉", false, 7)
-        );
+            );
+        }
 
         /**
          * 取某一天的宜忌（宜 2~3 条、忌 2~3 条）。
          *
          * <p>同一种子、同一维度、同一天，永远是同一份黄历。
          */
-        public static List<Item> ofDay(long worldSeed, DimensionProfile dimension, long epochDay) {
+        public static List<AlmanacEntry> ofDay(long worldSeed, DimensionProfile dimension, long epochDay) {
             YishuRandom random = StableKey.of(worldSeed, "almanac")
                     .add(dimension.shortKey()).add(epochDay).random();
 
-            List<Item> favorable = new ArrayList<>();
-            List<Item> unfavorable = new ArrayList<>();
-            for (Item item : POOL) {
+            List<AlmanacEntry> favorable = new ArrayList<>();
+            List<AlmanacEntry> unfavorable = new ArrayList<>();
+            for (AlmanacEntry item : YishuRegistries.almanacEntries()) {
                 if (item.favorable()) {
                     favorable.add(item);
                 } else {
@@ -311,7 +312,7 @@ public final class FengShuiSystems {
             random.shuffle(favorable);
             random.shuffle(unfavorable);
 
-            List<Item> result = new ArrayList<>();
+            List<AlmanacEntry> result = new ArrayList<>();
             int luckCount = 2 + random.nextInt(2);
             int tabooCount = 2 + random.nextInt(2);
             result.addAll(favorable.subList(0, Math.min(luckCount, favorable.size())));
@@ -320,8 +321,8 @@ public final class FengShuiSystems {
         }
 
         /** 某一天是否「宜」做某件事。 */
-        public static boolean isFavorable(List<Item> almanac, String key) {
-            for (Item item : almanac) {
+        public static boolean isFavorable(List<AlmanacEntry> almanac, String key) {
+            for (AlmanacEntry item : almanac) {
                 if (item.key().equals(key)) {
                     return item.favorable();
                 }
@@ -330,8 +331,8 @@ public final class FengShuiSystems {
         }
 
         /** 某一天是否「忌」做某件事。 */
-        public static boolean isTaboo(List<Item> almanac, String key) {
-            for (Item item : almanac) {
+        public static boolean isTaboo(List<AlmanacEntry> almanac, String key) {
+            for (AlmanacEntry item : almanac) {
                 if (item.key().equals(key + "_forbid")) {
                     return true;
                 }
@@ -340,9 +341,9 @@ public final class FengShuiSystems {
         }
 
         /** 一句话总结今日运势。 */
-        public static String summary(List<Item> almanac) {
+        public static String summary(List<AlmanacEntry> almanac) {
             StringBuilder builder = new StringBuilder();
-            for (Item item : almanac) {
+            for (AlmanacEntry item : almanac) {
                 if (builder.length() > 0) {
                     builder.append('，');
                 }

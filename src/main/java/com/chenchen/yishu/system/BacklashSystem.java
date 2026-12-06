@@ -1,6 +1,7 @@
 package com.chenchen.yishu.system;
 
 import com.chenchen.yishu.YishuConfig;
+import com.chenchen.yishu.api.YishuEvents;
 import com.chenchen.yishu.dimension.DimensionProfile;
 import com.chenchen.yishu.liuyao.Divination;
 import com.chenchen.yishu.util.YsText;
@@ -96,6 +97,9 @@ public final class BacklashSystem {
             default -> {
             }
         }
+
+        // 通知附属模组：可为现有反噬档位追加额外表现
+        YishuEvents.BACKLASH_APPLY.invoker().apply(level, serverPlayer, backlash);
     }
 
     /** 落雷。脚下那一格，不点燃玩家。 */

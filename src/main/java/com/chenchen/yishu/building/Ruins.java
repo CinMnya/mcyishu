@@ -1,6 +1,8 @@
 package com.chenchen.yishu.building;
 
 import com.chenchen.yishu.YishuConfig;
+import com.chenchen.yishu.api.RuinEntry;
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.core.StableKey;
 import com.chenchen.yishu.core.YishuRandom;
 import com.chenchen.yishu.dimension.DimensionProfile;
@@ -34,110 +36,97 @@ public final class Ruins {
     private Ruins() {
     }
 
-    /** 分组：主世界 6 / 下界 3 / 末地 3。 */
-    public enum Group {
-        OVERWORLD("主世界"),
-        NETHER("下界"),
-        END("末地");
-
-        private final String zh;
-
-        Group(String zh) {
-            this.zh = zh;
-        }
-
-        public String zh() {
-            return this.zh;
-        }
-    }
-
     /**
      * 一处遗迹的定义。
      *
      * @param key        稳定标识
      * @param zh         名称
-     * @param group      所属维度组
+     * @param group      所属维度组（{@code "overworld"} / {@code "nether"} / {@code "end"}）
      * @param mechanism  机关原理（给玩家看的说明）
      * @param catalyst   激活所需的主属性
      * @param rewardZh   奖励说明
      * @param requiresDayHexagram 是否要求「今日卦象」满足条件才能开启
      */
-    public record RuinType(String key, String zh, Group group, String mechanism, WuXing catalyst,
-                           String rewardZh, boolean requiresDayHexagram) {
+    public record RuinType(String key, String zh, String group, String mechanism, WuXing catalyst,
+                           String rewardZh, boolean requiresDayHexagram) implements RuinEntry {
     }
 
-    private static final List<RuinType> TYPES = List.of(
+    /** 内置遗迹（注册进 {@link YishuRegistries#RUIN} 用）。 */
+    public static List<RuinType> builtin() {
+        return List.of(
             // ---------------- 主世界 6 ----------------
-            new RuinType("bagua_array", "八卦阵遗址", Group.OVERWORLD,
+            new RuinType("bagua_array", "八卦阵遗址", "overworld",
                     "按当日卦象的动爻顺序踩亮石柱，顺序错则重来",
                     WuXing.MU, "开启密室，内有五行灵石与太极图", true),
-            new RuinType("dragon_altar", "龙脉祭坛", Group.OVERWORLD,
+            new RuinType("dragon_altar", "龙脉祭坛", "overworld",
                     "在坛上放置五行灵石，激活后大范围提升所在地风水",
                     WuXing.TU, "大范围风水提升，可持续数个游戏日", false),
-            new RuinType("tianji_pavilion", "天机阁", Group.OVERWORLD,
+            new RuinType("tianji_pavilion", "天机阁", "overworld",
                     "九层塔，每层解一道卦象谜题，全解方可登顶",
                     WuXing.JIN, "顶层可查看天机（本区域完整命盘与未来七日运数）", true),
-            new RuinType("taisui_temple", "太岁庙", Group.OVERWORLD,
+            new RuinType("taisui_temple", "太岁庙", "overworld",
                     "祭祀以降低当岁太岁之煞",
                     WuXing.HUO, "当岁太岁煞气大幅下降，动土不再招煞", false),
-            new RuinType("yinyang_stele", "阴阳界碑", Group.OVERWORLD,
+            new RuinType("yinyang_stele", "阴阳界碑", "overworld",
                     "同时献上阴属性与阳属性之物，阴阳平衡乃开",
                     WuXing.SHUI, "开启密室，内有阴阳石", false),
-            new RuinType("reincarnation_altar", "轮回台", Group.OVERWORLD,
+            new RuinType("reincarnation_altar", "轮回台", "overworld",
                     "站上高台重掷命盘，结果完全随机且不可逆",
                     WuXing.TU, "一次轮回机会", false),
 
             // ---------------- 下界 3 ----------------
-            new RuinType("fire_altar", "火煞祭坛", Group.NETHER,
+            new RuinType("fire_altar", "火煞祭坛", "nether",
                     "以下界最缺的「阴」压制火煞",
                     WuXing.SHUI, "获得烈焰碎片", false),
-            new RuinType("soul_altar", "灵魂祭坛", Group.NETHER,
+            new RuinType("soul_altar", "灵魂祭坛", "nether",
                     "以「阳」压制过盛的灵魂之气",
                     WuXing.HUO, "获得灵魂核心", false),
-            new RuinType("metal_bastion", "金气堡垒", Group.NETHER,
+            new RuinType("metal_bastion", "金气堡垒", "nether",
                     "以火激活金气，火金相成",
                     WuXing.HUO, "获得下界合金", false),
 
             // ---------------- 末地 3 ----------------
-            new RuinType("void_altar", "虚空祭坛", Group.END,
+            new RuinType("void_altar", "虚空祭坛", "end",
                     "以「实体」之物激活虚空 —— 用最有形的东西去撬动最无形的东西",
                     WuXing.TU, "获得虚空碎片", false),
-            new RuinType("chorus_altar", "紫颂祭坛", Group.END,
+            new RuinType("chorus_altar", "紫颂祭坛", "end",
                     "以虚空属性激活紫颂",
                     WuXing.SHUI, "获得紫颂核心", false),
-            new RuinType("dragon_altar_end", "龙气祭坛", Group.END,
+            new RuinType("dragon_altar_end", "龙气祭坛", "end",
                     "击败末影龙后方可激活",
                     WuXing.JIN, "获得龙气", false)
-    );
-
-    public static List<RuinType> all() {
-        return TYPES;
+        );
     }
 
-    public static RuinType byKey(String key) {
-        for (RuinType type : TYPES) {
-            if (type.key().equals(key)) {
-                return type;
-            }
+    public static List<RuinEntry> all() {
+        return YishuRegistries.ruins();
+    }
+
+    public static RuinEntry byKey(String key) {
+        RuinEntry found = YishuRegistries.ruin(key);
+        if (found != null) {
+            return found;
         }
-        return TYPES.get(0);
+        List<RuinEntry> all = YishuRegistries.ruins();
+        return all.isEmpty() ? null : all.get(0);
     }
 
-    public static List<RuinType> ofGroup(Group group) {
-        List<RuinType> result = new ArrayList<>();
-        for (RuinType type : TYPES) {
-            if (type.group() == group) {
+    public static List<RuinEntry> ofGroup(String group) {
+        List<RuinEntry> result = new ArrayList<>();
+        for (RuinEntry type : YishuRegistries.ruins()) {
+            if (type.group().equals(group)) {
                 result.add(type);
             }
         }
         return result;
     }
 
-    public static Group groupOf(DimensionProfile dimension) {
+    /** 由维度档案推出所属遗迹组（{@code "overworld"} / {@code "nether"} / {@code "end"}）。 */
+    public static String groupKey(DimensionProfile dimension) {
         return switch (dimension) {
-            case NETHER -> Group.NETHER;
-            case END -> Group.END;
-            default -> Group.OVERWORLD;
+            case NETHER -> "nether";
+            case END -> "end";
+            default -> "overworld";
         };
     }
 
@@ -151,7 +140,7 @@ public final class Ruins {
      * @param z     世界坐标
      * @param fate  命盘
      */
-    public record Site(RuinType type, int x, int z, String dimension, BuildingFate.Fate fate) {
+    public record Site(RuinEntry type, int x, int z, String dimension, BuildingFate.Fate fate) {
 
         public String summary() {
             return this.type.zh() + " @ " + this.x + ", " + this.z + " —— " + this.type.mechanism();
@@ -164,9 +153,9 @@ public final class Ruins {
      * <p>落点完全由种子决定，所以「第 5 号八卦阵遗址在哪」是一个可以写在论坛上的事实。
      */
     public static List<Site> sites(long worldSeed, DimensionProfile dimension) {
-        List<RuinType> types = ofGroup(groupOf(dimension));
+        List<RuinEntry> types = ofGroup(groupKey(dimension));
         List<Site> sites = new ArrayList<>(types.size());
-        for (RuinType type : types) {
+        for (RuinEntry type : types) {
             YishuRandom random = StableKey.of(worldSeed, "ruin")
                     .add(dimension.shortKey()).add(type.key()).random();
             int x = random.nextInt(-2600, 2600);
@@ -202,7 +191,7 @@ public final class Ruins {
      * 需要当日卦象满足条件才开 —— 具体判据是「当日之卦不属大凶且动爻数为偶数」，
      * 这样玩家得挑日子，遗迹才不像自动售货机。
      */
-    public static boolean isOpenToday(long worldSeed, DimensionProfile dimension, RuinType type, long epochDay) {
+    public static boolean isOpenToday(long worldSeed, DimensionProfile dimension, RuinEntry type, long epochDay) {
         if (!type.requiresDayHexagram()) {
             return true;
         }
@@ -225,7 +214,7 @@ public final class Ruins {
      */
     public static Result activate(long worldSeed, DimensionProfile dimension, Site site,
                                   WuXing catalyst, long epochDay, boolean dragonDefeated) {
-        RuinType type = site.type();
+        RuinEntry type = site.type();
 
         if (!"dragon_altar_end".equals(type.key()) && type.catalyst() != catalyst
                 && !type.catalyst().generates().equals(catalyst)) {

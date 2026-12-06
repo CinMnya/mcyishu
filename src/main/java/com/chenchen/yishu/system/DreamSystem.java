@@ -1,5 +1,7 @@
 package com.chenchen.yishu.system;
 
+import com.chenchen.yishu.api.DreamEntry;
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.core.StableKey;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -43,10 +45,12 @@ public final class DreamSystem {
     private static final String KEY_OMEN = "omen:";
 
     /** 一场梦。 */
-    record Dream(String sign, String explain, boolean lucky, boolean ominous) {
+    public record Dream(String sign, String explain, boolean lucky, boolean ominous) implements DreamEntry {
     }
 
-    private static final List<Dream> DREAMS = List.of(
+    /** 内置梦境（注册进 {@link YishuRegistries#DREAM} 用）。 */
+    public static List<Dream> builtin() {
+        return List.of(
             new Dream("梦见白鹤衔书落庭前", "文星入梦，近日所学必有所成。", true, false),
             new Dream("梦见大水漫金山", "财如水至，宜买卖收获。", true, false),
             new Dream("梦见故人踏月而来", "故人念你，善缘将续。", true, false),
@@ -58,7 +62,8 @@ public final class DreamSystem {
             new Dream("梦见黑影立于床头，不语", "心魔初生，今夜或来相试。", false, true),
             new Dream("梦见坠入深渊，呼救无声", "心结未解，恐有心魔趁夜而来。", false, true),
             new Dream("梦见大火烧尽旧宅", "破而后立，只是过程烫手。今夜小心。", false, true)
-    );
+        );
+    }
 
     public static void register() {
         EntitySleepEvents.STOP_SLEEPING.register(DreamSystem::onWake);
@@ -84,7 +89,7 @@ public final class DreamSystem {
         }
         data.put(dreamKey, "1");
 
-        Dream dream = dreamOf(level, player, epochDay);
+        DreamEntry dream = dreamOf(level, player, epochDay);
         List<String> lines = List.of(
                 "§7" + dream.sign(),
                 "§f解梦：§b" + dream.explain(),
@@ -105,12 +110,16 @@ public final class DreamSystem {
     }
 
     /** 梦由天定：种子 + 玩家 + 当日。 */
-    private static Dream dreamOf(ServerLevel level, ServerPlayer player, long epochDay) {
+    private static DreamEntry dreamOf(ServerLevel level, ServerPlayer player, long epochDay) {
+        List<DreamEntry> dreams = YishuRegistries.dreams();
+        if (dreams.isEmpty()) {
+            return new Dream("无梦", "一夜无梦。", false, false);
+        }
         int index = StableKey.of(level.getSeed(), "dream")
                 .add(player.getGameProfile().name())
                 .add(epochDay)
-                .random().nextInt(DREAMS.size());
-        return DREAMS.get(index);
+                .random().nextInt(dreams.size());
+        return dreams.get(index);
     }
 
     // ==================================================================== 心魔

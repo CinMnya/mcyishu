@@ -136,7 +136,7 @@ public class FateBookItem extends YsItemContent.Material {
     private static final class ShenShaExporter {
         static List<String> of(Bazi bazi) {
             List<String> out = new ArrayList<>();
-            for (com.chenchen.yishu.fate.ShenSha.Mark sha : com.chenchen.yishu.fate.ShenSha.of(bazi)) {
+            for (com.chenchen.yishu.api.ShenShaMark sha : com.chenchen.yishu.fate.ShenSha.of(bazi)) {
                 out.add(sha.name() + "：" + sha.note());
             }
             return out;

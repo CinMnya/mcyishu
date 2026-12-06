@@ -3,6 +3,7 @@ package com.chenchen.yishu.fengshui;
 import com.chenchen.yishu.core.StableKey;
 import com.chenchen.yishu.core.YishuRandom;
 import com.chenchen.yishu.dimension.DimensionProfile;
+import com.chenchen.yishu.fate.Bazi;
 import com.chenchen.yishu.fate.GanZhi.WuXing;
 
 /**
@@ -72,20 +73,94 @@ public final class FengShuiField {
 
         /** 吉凶等级（五档）。 */
         public Grade grade(DimensionProfile dimension) {
-            int value = score(dimension);
-            if (value >= 78) {
-                return Grade.GREAT_LUCK;
+            return Grade.of(score(dimension));
+        }
+
+        // ================================================================ 个人化评级（第 31 轮）
+        //
+        // 同一个地块，对不同的人吉凶不同 —— 这是「命理 × 风水」的咬合点。
+        // 三股力量叠加在基础评分之上：
+        //   人和（喜用神）：地块五行 = 我的喜用神 → 加成；= 忌神 → 减损（最强，因为这是「我的命」）
+        //   天时（流年五行）：地块五行 = 本年主气 → 小幅加成（全局，人人有份）
+        //   因果（功德）：功德厚则凶地的煞气被压住 → 凶地抬升（护体）
+        //
+        // 加成按地块五行纯度 elementStrength 缩放：五行不纯的地块，共鸣也弱。
+        // 全部确定性计算，同种子同位置同命盘结果一致。
+
+        /**
+         * 个人化的综合评分（0~100）。
+         *
+         * @param dimension 维度
+         * @param bias      玩家个人的三维修正（可为 {@link PersonalBias#NONE}）
+         */
+        public int personalScore(DimensionProfile dimension, PersonalBias bias) {
+            if (bias == null || bias.isEmpty()) {
+                return score(dimension);
             }
-            if (value >= 58) {
-                return Grade.LUCK;
+            double value = score(dimension);
+            double purity = Math.max(0.0D, Math.min(1.0D, this.elementStrength));
+
+            // ---- 人和：喜用神共鸣 ----
+            if (bias.favorable() != null && this.element == bias.favorable()) {
+                value += 14.0D * purity;
             }
-            if (value >= 34) {
-                return Grade.PLAIN;
+            if (bias.unfavorable() != null && this.element == bias.unfavorable()) {
+                value -= 12.0D * purity;
             }
-            if (value >= 18) {
-                return Grade.BAD;
+
+            // ---- 天时：流年同气 ----
+            if (bias.yearElement() != null && this.element == bias.yearElement()) {
+                value += 7.0D * purity;
             }
-            return Grade.DIRE;
+
+            // ---- 因果：功德护体（只补凶地，不锦上添花）----
+            if (bias.meritTier() > 0 && value < 45.0D) {
+                value += Math.min(18.0D, bias.meritTier() * 6.0D);
+            }
+
+            return (int) Math.max(0.0D, Math.min(100.0D, Math.round(value)));
+        }
+
+        /** 个人化的吉凶等级（五档）。 */
+        public Grade personalGrade(DimensionProfile dimension, PersonalBias bias) {
+            return Grade.of(personalScore(dimension, bias));
+        }
+
+        /**
+         * 一句话说清「为什么此地对你不同」——给界面用。
+         *
+         * <p>返回 {@code null} 表示没有触发任何个人化修正（即与客观评级一致）。
+         */
+        public String biasNote(DimensionProfile dimension, PersonalBias bias) {
+            if (bias == null || bias.isEmpty()) {
+                return null;
+            }
+            StringBuilder sb = new StringBuilder();
+            if (bias.favorable() != null && this.element == bias.favorable()) {
+                sb.append("你喜").append(this.element.zh()).append("，此地").append(this.element.zh())
+                        .append("气偏旺，与你命格相合");
+            } else if (bias.unfavorable() != null && this.element == bias.unfavorable()) {
+                sb.append("你忌").append(this.element.zh()).append("，此地").append(this.element.zh())
+                        .append("气伤身，与你命格相冲");
+            }
+            if (bias.yearElement() != null && this.element == bias.yearElement()) {
+                if (sb.length() > 0) {
+                    sb.append("；");
+                }
+                sb.append("今年").append(bias.yearElement().zh())
+                        .append("年主气，此地正应其气");
+            }
+            // 功德只在「凶地」时托底，与 personalScore 的判定保持一致
+            if (bias.meritTier() > 0 && score(dimension) < 45) {
+                if (sb.length() > 0) {
+                    sb.append("；");
+                }
+                sb.append("你功德在身，煞气难侵");
+            }
+            if (sb.length() == 0) {
+                return null;
+            }
+            return sb.toString();
         }
 
         /** 域眼坐标的显示串，界面上用来当「地块编号」。 */
@@ -122,6 +197,74 @@ public final class FengShuiField {
 
         public String effect() {
             return this.effect;
+        }
+
+        /** 由 0~100 的评分分档（客观评级与个人化评级共用）。 */
+        public static Grade of(int value) {
+            if (value >= 78) {
+                return GREAT_LUCK;
+            }
+            if (value >= 58) {
+                return LUCK;
+            }
+            if (value >= 34) {
+                return PLAIN;
+            }
+            if (value >= 18) {
+                return BAD;
+            }
+            return DIRE;
+        }
+    }
+
+    /**
+     * 玩家的个人化修正（第 31 轮：四维咬合的「人和 / 天时 / 因果」三股力）。
+     *
+     * @param favorable   喜用神五行（地块五行与之相同则加成）——人和
+     * @param unfavorable 忌神五行（地块五行与之相同则减损）——人和
+     * @param yearElement 本年流年主气五行（地块五行与之相同则小幅加成）——天时
+     * @param meritTier   功德档位（0 无 / 1 薄 / 2 厚 / 3 极厚），凶地按此抬升——因果
+     */
+    public record PersonalBias(WuXing favorable, WuXing unfavorable, WuXing yearElement,
+                               int meritTier) {
+
+        /** 空修正：等同客观评级。 */
+        public static final PersonalBias NONE = new PersonalBias(null, null, null, 0);
+
+        public boolean isEmpty() {
+            return this.favorable == null && this.unfavorable == null
+                    && this.yearElement == null && this.meritTier <= 0;
+        }
+
+        /** 由功德值折算档位。 */
+        public static int meritTierOf(long merit) {
+            if (merit >= 80L) {
+                return 3;
+            }
+            if (merit >= 30L) {
+                return 2;
+            }
+            if (merit >= 10L) {
+                return 1;
+            }
+            return 0;
+        }
+
+        /**
+         * 从玩家的喜用神、流年、功德，组装出个人化修正。
+         *
+         * <p>这是「四维咬合」在展示层的入口：三处数据各取所需，一次传进来。
+         * 喜用神取主用神，忌神取第一个忌神；流年五行由调用方按当前维度与日数算好。
+         *
+         * @param yong        玩家当前生效的喜用神（可为 {@code null}）
+         * @param yearElement 本年流年主气五行（可为 {@code null}）
+         * @param merit       当前功德值
+         */
+        public static PersonalBias of(Bazi.YongShen yong, WuXing yearElement, long merit) {
+            WuXing favorable = yong == null ? null : yong.primary();
+            WuXing unfavorable = (yong == null || yong.unfavorable().isEmpty())
+                    ? null : yong.unfavorable().get(0);
+            return new PersonalBias(favorable, unfavorable, yearElement, meritTierOf(merit));
         }
     }
 

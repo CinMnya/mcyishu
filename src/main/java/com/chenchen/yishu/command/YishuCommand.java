@@ -1,6 +1,10 @@
 package com.chenchen.yishu.command;
 
 import com.chenchen.yishu.YishuConfig;
+import com.chenchen.yishu.api.AlmanacEntry;
+import com.chenchen.yishu.api.DivinationSchool;
+import com.chenchen.yishu.api.DivinationVerdict;
+import com.chenchen.yishu.api.YishuRegistries;
 import com.chenchen.yishu.calendar.YishuCalendar;
 import com.chenchen.yishu.divination.MinorSchools;
 import com.chenchen.yishu.content.YsItemContent;
@@ -177,6 +181,21 @@ public final class YishuCommand {
         return 1;
     }
 
+    /**
+     * 组装玩家个人的「四维咬合」修正。
+     *
+     * <p>人和 = 命盘喜用神；天时 = 当前维度流年主气；因果 = 功德档位。
+     * 三处数据在此汇合，交给 {@link FengShuiField.Sample#personalGrade} 去逐项加权。
+     */
+    private static FengShuiField.PersonalBias personalBias(ServerLevel level, ServerPlayer player,
+                                                           DimensionProfile dimension) {
+        FateProfile profile = FateProfile.of(level.getSeed(), player.getGameProfile().name());
+        long epochDay = level.getOverworldClockTime() / 24000L;
+        var yearElement = Yun.liuNian(level.getSeed(), dimension.shortKey(), epochDay).gan().wuXing();
+        long merit = com.chenchen.yishu.system.MeritSystem.meritOf(level, player);
+        return FengShuiField.PersonalBias.of(profile.yongShen(), yearElement, merit);
+    }
+
     /** Feng shui underfoot. */
     private static int fengshui(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -184,11 +203,17 @@ public final class YishuCommand {
         DimensionProfile dimension = DimensionProfile.of(server.dimension().identifier().getPath());
         FengShuiField.Sample sample = TerrainQi.sample(server, dimension,
                 player.getBlockX(), player.getBlockZ());
-        FengShuiField.Grade grade = sample.grade(dimension);
+        // 第 31 轮：四维咬合 —— 命格（喜用神）× 流年 × 功德，让同一块地对不同人吉凶不同
+        FengShuiField.PersonalBias bias = personalBias(server, player, dimension);
+        FengShuiField.Grade grade = sample.personalGrade(dimension, bias);
 
         List<String> lines = new ArrayList<>();
         lines.add(PlainSpeak.gradePlain(grade) + "。" + PlainSpeak.gradeAdvice(grade) + "。");
         lines.add(PlainSpeak.qiPlain(sample) + "。");
+        String biasNote = sample.biasNote(dimension, bias);
+        if (biasNote != null) {
+            lines.add("§6【命格共鸣】§f" + biasNote + "。");
+        }
         lines.add("§7地形：" + TerrainQi.terrainNote(server,
                 player.getBlockX(), player.getBlockZ()));
         lines.add("§7挖山、引水、种树都会改这里的气（约 3 秒后重算）。");
@@ -214,7 +239,7 @@ public final class YishuCommand {
         ServerLevel server = player.level();
         DimensionProfile dimension = DimensionProfile.of(server.dimension().identifier().getPath());
         long epochDay = server.getOverworldClockTime() / 24000L;
-        List<FengShuiSystems.Almanac.Item> items =
+        List<AlmanacEntry> items =
                 FengShuiSystems.Almanac.ofDay(server.getSeed(), dimension, epochDay);
 
         List<String> lines = new ArrayList<>();
@@ -223,7 +248,7 @@ public final class YishuCommand {
         lines.add("");
         lines.add("§7顺之则吉，逆之小有磕碰 —— 绝不致命。");
         if (TutorialSystem.professional(player)) {
-            for (FengShuiSystems.Almanac.Item item : items) {
+            for (AlmanacEntry item : items) {
                 lines.add("§8- " + item.zh() + "（" + (item.favorable() ? "宜" : "忌")
                         + "，强度 " + item.magnitude() + "）");
             }
@@ -605,13 +630,13 @@ public final class YishuCommand {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = player.level();
         String key = StringArgumentType.getString(ctx, "school").trim().toLowerCase(Locale.ROOT);
-        MinorSchools.School school = MinorSchools.School.of(key);
+        DivinationSchool school = YishuRegistries.school(key);
         if (school == null) {
             YsText.panel(player, "术数目录", MinorSchools.catalogue());
             return 0;
         }
         YishuCalendar.Moment moment = YishuCalendar.now(level);
-        MinorSchools.Verdict verdict = MinorSchools.read(school, level.getSeed(),
+        DivinationVerdict verdict = MinorSchools.read(school, level.getSeed(),
                 player.getGameProfile().name(), moment);
         List<String> lines = new ArrayList<>(verdict.lines());
         lines.add("");
@@ -653,9 +678,9 @@ public final class YishuCommand {
         return 1;
     }
 
-    private static String summaryOf(List<FengShuiSystems.Almanac.Item> items, boolean favorable) {
+    private static String summaryOf(List<AlmanacEntry> items, boolean favorable) {
         StringBuilder sb = new StringBuilder();
-        for (FengShuiSystems.Almanac.Item item : items) {
+        for (AlmanacEntry item : items) {
             if (item.favorable() == favorable) {
                 if (sb.length() > 0) {
                     sb.append(", ");
