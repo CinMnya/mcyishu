@@ -249,6 +249,64 @@
 
 ---
 
+## 附属模组
+
+模组把能扩展的地方都开放出来了。别的模组可以直接接着写，不用改本体源码。
+
+公共 API 在 `com.chenchen.yishu.api`，一共八张注册表。
+
+| 注册表 | 放什么 |
+|---|---|
+| `YishuRegistries.SCHOOL` | 术数门派 |
+| `YishuRegistries.SHENSHA` | 神煞 |
+| `YishuRegistries.ALMANAC` | 黄历宜忌 |
+| `YishuRegistries.DREAM` | 梦境 |
+| `YishuRegistries.FACE` | 面相 |
+| `YishuRegistries.RUIN` | 遗迹 |
+| `YishuRegistries.FORMATION` | 阵法 |
+| `YishuRegistries.WARD` | 镇物 |
+
+四个事件钩子在 `YishuEvents`。
+
+| 钩子 | 时机 |
+|---|---|
+| `SCHOOL_READ` | 起卦之前，返回非 null 就接管这次解读 |
+| `SHENSHA_CONTRIBUTE` | 神煞效果累加完，可以再补一笔 |
+| `MERIT_DELTA` | 善恶事件判完功德，可以追加数值 |
+| `BACKLASH_APPLY` | 反噬落地之后，纯通知 |
+
+写附属模组，先在本体工程执行一次：
+
+```bash
+./gradlew publishToMavenLocal
+```
+
+然后在附属 mod 的 `build.gradle` 里依赖：
+
+```groovy
+repositories {
+    mavenLocal()
+}
+
+dependencies {
+    implementation "com.chenchen.yishu:yishu:1.2.0-beta.1+26.2"
+}
+```
+
+注册内容用原版注册表就行：
+
+```java
+Registry.register(YishuRegistries.SCHOOL,
+        Identifier.fromNamespaceAndPath("myaddon", "my_school"),
+        new MySchool());
+```
+
+26.x 有两个坑要记：没有 `Identifier.of`，用 `Identifier.fromNamespaceAndPath`；依赖用普通 `implementation`，不是 `modImplementation`。
+
+完整说明见 [docs/ADDON.md](docs/ADDON.md)，能直接跑的示例见 [yishu-addon-example](https://github.com/CinMnya/yishu-addon-example)。
+
+---
+
 ## 构建
 
 ```bash
@@ -256,7 +314,7 @@
 # 产物：dist/yishu-<版本>+26.2.jar
 ```
 
-开发期内容采用数据驱动流水线：贴图 / 语言文件 / 配方 / 百科由 `tools/` 下的生成器从统一数据源产出（`python tools/generate_assets.py` 可完整重建），保证数百份配方与数千条语言键的一致性。
+贴图、语言文件、配方、百科都是 `tools/` 下的脚本从一份数据源生成的，不手写。要重建整套资源，跑 `python tools/generate_assets.py` 就行。
 
 ## 许可
 
