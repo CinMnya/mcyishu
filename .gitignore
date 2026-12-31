@@ -4,7 +4,6 @@
 build/
 out/
 dist/
-!dist/.gitkeep
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 .gradle/
@@ -28,6 +27,8 @@ world*/
 # ============================================================
 tools/_preview/
 tools/archive/
+# 本地预览用的单文件百科（仓库只保留 docs/yishu_wiki.md）
+docs/yishu_wiki.html
 *.bak*
 *.tmp
 __pycache__/

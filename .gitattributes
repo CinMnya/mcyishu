@@ -7,6 +7,7 @@
 *.json    text eol=lf
 *.md      text eol=lf
 *.gradle  text eol=lf
+*.bat     text eol=crlf
 *.properties text eol=lf
 *.mcmeta  text eol=lf
 
@@ -17,4 +18,7 @@
 *.ogg     binary
 
 # 生成物在 GitHub 上折叠显示
-*.png     linguist-generated=false
+*.png     linguist-generated=true
+
+# tools 下的 Python 是开发辅助脚本，不计入仓库语言占比
+tools/*.py linguist-documentation

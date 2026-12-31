@@ -3,9 +3,13 @@
   "id": "yishu",
   "version": "${version}",
   "name": "易枢",
-  "description": "易枢 —— 把命理、风水、六爻三套东方术数完整搬进 Minecraft。同一个世界种子下，所有结果完全一致、可复现、可分享；全部通过物品、方块与界面交互，不需要任何指令。",
-  "authors": [ "辰辰", "小辰辰" ],
-  "contact": {},
+  "description": "易枢 —— 把中华优秀传统文化里的术数完整搬进 Minecraft：命理、风水、六爻、紫微、六壬、奇门、太乙，七界一盘；同一个世界种子下，所有结果完全一致、可复现、可分享。",
+  "authors": [ "辰辰" ],
+  "contact": {
+    "homepage": "https://github.com/CinMnya/mcyishu",
+    "sources": "https://github.com/CinMnya/mcyishu",
+    "issues": "https://github.com/CinMnya/mcyishu/issues"
+  },
   "license": "MIT",
   "icon": "assets/yishu/icon.png",
   "environment": "*",

@@ -1,6 +1,6 @@
 # 易枢附加包开发指南（Addon & Resource / Data Pack）
 
-易枢（Yishu）从 `1.1.0-beta.1` 起开放了**附加包**能力。任何开发者都可以在不改易枢源码的前提下，
+易枢（Yishu）从 `1.2.0` 起开放了**附加包**能力。任何开发者都可以在不改易枢源码的前提下，
 用三种方式扩展它——按「要不要写代码」从轻到重排列：
 
 | 方式 | 要不要写 Java | 能做什么 | 入口 |
@@ -8,6 +8,11 @@
 | **资源包**（resource pack） | 不用 | 换贴图、换模型、改文案、加音效 | `assets/yishu/...` |
 | **数据包**（data pack） | 不用 | 加配方、掉落、标签、结构、成就、维度 | `data/yishu/...` |
 | **附属 mod**（addon mod） | 要 | 加新术数门派、新神煞、新逻辑、挂事件 | `com.chenchen.yishu.api` |
+
+两份可直接开工的现成附属模组，源码与文档都在 GitHub：
+
+- [易枢·问卦](https://github.com/CinMnya/yishu-addon-example)：门派、神煞、自定义方块与物品
+- [易枢·文昌](https://github.com/CinMnya/yishu-addon-fengshui)：镇物、阵法、黄历宜忌、梦境、面相、遗迹与事件钩子
 
 ---
 
@@ -33,7 +38,7 @@
 先把易枢发布到本地 Maven（在易枢工程根目录执行）：
 
 ```bash
-gradle publishToMavenLocal
+./gradlew publishToMavenLocal
 ```
 
 然后在附属 mod 的 `build.gradle` 里加依赖：
@@ -46,7 +51,7 @@ repositories {
 dependencies {
     // 坐标格式：com.chenchen.yishu:yishu:<版本>，版本与 gradle.properties 的 mod_version 一致
     // 26.x 已弃用 modImplementation，统一用普通 implementation
-    implementation "com.chenchen.yishu:yishu:1.1.0-beta.1+26.2"
+    implementation "com.chenchen.yishu:yishu:1.2.0+26.2"
 }
 ```
 
@@ -58,7 +63,7 @@ dependencies {
     "fabricloader": ">=0.19.5",
     "minecraft": ">=26.2",
     "java": ">=25",
-    "yishu": ">=1.1.0-beta.1"
+    "yishu": ">=1.2.0"
   }
 }
 ```
@@ -353,14 +358,14 @@ public void registerContents() {
 
 ```bash
 # 编译（0 error）
-gradle build
+./gradlew build
 
 # 发布到本地 Maven（供附属 mod 依赖）
-gradle publishToMavenLocal
+./gradlew publishToMavenLocal
 
 # 运行时冒烟：看日志「易枢加载完成」且无 ERROR
-gradle runServer
+./gradlew runServer
 ```
 
-附属 mod 侧：`gradle build` 后进游戏，用 `/yishu oracle <你的门派key>` 验证新门派可被识别；
+附属 mod 侧：`./gradlew build` 后进游戏，用 `/yishu oracle <你的门派key>` 验证新门派可被识别；
 神煞则进命盘界面（B 键）查看是否出现在神煞栏。
