@@ -126,7 +126,13 @@ public final class GuardianStoneSystem {
             if (ward == null) {
                 return net.minecraft.world.InteractionResult.PASS;
             }
+            // 注意：hit 给的是「被点击的方块」，不是镇物落点。
+            // 原版 BlockItem 会放在被点击方块的相邻面；若被点击方块可替换（如草丛），
+            // 则直接替换它本身。按同一规则推落点，清单里的坐标才和实际方块对得上。
             BlockPos pos = hit.getBlockPos();
+            if (!level.getBlockState(pos).canBeReplaced()) {
+                pos = pos.relative(hit.getDirection());
+            }
             addStone((ServerLevel) level, keyOf(ward), pos);
             player.sendSystemMessage(Component.literal(
                     "§b【易枢·镇物】§f" + ward.zh() + "已立，方圆 " + ward.radius()
