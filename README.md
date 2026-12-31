@@ -289,7 +289,7 @@ repositories {
 }
 
 dependencies {
-    implementation "com.chenchen.yishu:yishu:1.2.0-beta.1+26.2"
+    implementation "com.chenchen.yishu:yishu:1.2.0+26.2"
 }
 ```
 

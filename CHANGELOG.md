@@ -3,6 +3,22 @@
 本文件记录「易枢」的版本演进。玩家向的发布说明见
 [GitHub Releases](https://github.com/CinMnya/mcyishu/releases)。
 
+## v1.2.0（2026-12-31）
+
+> **新增**
+> - 附属模组 API：`com.chenchen.yishu.api` 开放八张注册表（门派 / 神煞 / 黄历宜忌 / 梦境 / 面相 / 遗迹 / 阵法 / 镇物）与四个事件钩子（`SCHOOL_READ` / `SHENSHA_CONTRIBUTE` / `MERIT_DELTA` / `BACKLASH_APPLY`），附属模组不改本体源码即可扩展；
+> - 四维咬合：风水评级在「地」的基础上叠入人和（喜用神）、天时（流年）、因果（功德），同一块地因人与年月而吉凶不同；
+> - 两个可直接构建运行的示例模组：`yishu-addon-example`（门派、神煞、方块物品）与 `yishu-addon-fengshui`（镇物、阵法、宜忌、梦境、面相、遗迹与另外三个事件钩子）。
+
+> **优化**
+> - README 新增「附属模组」章节，列出八张注册表、四个事件钩子与依赖写法；
+> - 示例工程改用普通 `implementation` 依赖 `com.chenchen.yishu:yishu:1.2.0+26.2`。
+
+> **修复**
+> - 镇物放置时记录的是被点击方块坐标而不是落点，导致镇物清单立刻被自愈清空、镇物不生效。
+
+---
+
 ## v1.1.0-beta.1（2026-11-29 · 首个 beta）
 
 > **新增**
