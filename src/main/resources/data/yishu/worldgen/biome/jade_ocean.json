@@ -1,0 +1,94 @@
+{
+ "attributes": {
+  "minecraft:visual/sky_color": "#9fd8bc",
+  "minecraft:visual/fog_color": "#bfe8d0",
+  "minecraft:visual/water_fog_color": "#1d5a44",
+  "minecraft:audio/background_music": {
+   "default": {
+    "sound": "minecraft:music.game",
+    "min_delay": 12000,
+    "max_delay": 24000
+   }
+  },
+  "minecraft:visual/ambient_particles": [
+   {
+    "particle": {
+     "type": "minecraft:cherry_leaves"
+    },
+    "probability": 0.02
+   }
+  ]
+ },
+ "carvers": [
+  "minecraft:cave",
+  "minecraft:cave_extra_underground",
+  "minecraft:canyon"
+ ],
+ "downfall": 0.4,
+ "effects": {
+  "water_color": "#3f9a7a",
+  "grass_color": "#5fbf8a",
+  "foliage_color": "#4aa876"
+ },
+ "features": [
+  [],
+  [
+   "yishu:jade_ichor_lake"
+  ],
+  [],
+  [],
+  [],
+  [],
+  [
+   "yishu:jade_ore",
+   "yishu:verdant_ore",
+   "yishu:mica_ore",
+   "yishu:vein_ore",
+   "yishu:overworld_iron_ore",
+   "yishu:overworld_gold_ore",
+   "yishu:overworld_diamond_ore"
+  ],
+  [],
+  [],
+  [],
+  []
+ ],
+ "has_precipitation": false,
+ "spawn_costs": {},
+ "spawners": {
+  "ambient": [],
+  "axolotls": [],
+  "creature": [
+   {
+    "type": "yishu:jade_spirit",
+    "weight": 10,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "yishu:jade_rabbit",
+    "weight": 8,
+    "minCount": 2,
+    "maxCount": 3
+   },
+   {
+    "type": "yishu:jade_goat",
+    "weight": 6,
+    "minCount": 1,
+    "maxCount": 3
+   },
+   {
+    "type": "yishu:vein_turtle",
+    "weight": 4,
+    "minCount": 1,
+    "maxCount": 2
+   }
+  ],
+  "misc": [],
+  "monster": [],
+  "underground_water_creature": [],
+  "water_ambient": [],
+  "water_creature": []
+ },
+ "temperature": 0.5
+}

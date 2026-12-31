@@ -1,0 +1,94 @@
+{
+ "attributes": {
+  "minecraft:visual/sky_color": "#8ed4b4",
+  "minecraft:visual/fog_color": "#b4e6cc",
+  "minecraft:visual/water_fog_color": "#14503c",
+  "minecraft:audio/background_music": {
+   "default": {
+    "sound": "minecraft:music.game",
+    "min_delay": 12000,
+    "max_delay": 24000
+   }
+  },
+  "minecraft:visual/ambient_particles": [
+   {
+    "particle": {
+     "type": "minecraft:cherry_leaves"
+    },
+    "probability": 0.03
+   }
+  ]
+ },
+ "carvers": [
+  "minecraft:cave",
+  "minecraft:cave_extra_underground",
+  "minecraft:canyon"
+ ],
+ "downfall": 0.4,
+ "effects": {
+  "water_color": "#358a6c",
+  "grass_color": "#52b880",
+  "foliage_color": "#3e9e6c"
+ },
+ "features": [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [
+   "yishu:jade_ore",
+   "yishu:verdant_ore",
+   "yishu:mica_ore",
+   "yishu:vein_ore",
+   "yishu:overworld_iron_ore",
+   "yishu:overworld_gold_ore",
+   "yishu:overworld_diamond_ore"
+  ],
+  [],
+  [],
+  [
+   "minecraft:patch_grass_forest",
+   "minecraft:forest_flowers",
+   "yishu:jade_lily_patch",
+   "yishu:jade_grass_patch",
+   "yishu:cloud_wood_trees",
+   "yishu:jade_wood_trees",
+   "yishu:peach_wood_trees"
+  ],
+  []
+ ],
+ "has_precipitation": false,
+ "spawn_costs": {},
+ "spawners": {
+  "ambient": [],
+  "axolotls": [],
+  "creature": [
+   {
+    "type": "yishu:jade_rabbit",
+    "weight": 10,
+    "minCount": 2,
+    "maxCount": 3
+   },
+   {
+    "type": "yishu:jade_spirit",
+    "weight": 8,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "yishu:jade_goat",
+    "weight": 4,
+    "minCount": 1,
+    "maxCount": 2
+   }
+  ],
+  "misc": [],
+  "monster": [],
+  "underground_water_creature": [],
+  "water_ambient": [],
+  "water_creature": []
+ },
+ "temperature": 0.5
+}

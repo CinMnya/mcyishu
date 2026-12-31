@@ -1,0 +1,85 @@
+{
+ "attributes": {
+  "minecraft:visual/sky_color": "#191049",
+  "minecraft:visual/fog_color": "#2c2060",
+  "minecraft:visual/water_fog_color": "#241a58",
+  "minecraft:audio/background_music": {
+   "default": {
+    "sound": "minecraft:music.game",
+    "min_delay": 12000,
+    "max_delay": 24000
+   }
+  },
+  "minecraft:visual/ambient_particles": [
+   {
+    "particle": {
+     "type": "minecraft:end_rod"
+    },
+    "probability": 0.01
+   }
+  ]
+ },
+ "carvers": [],
+ "downfall": 0.4,
+ "effects": {
+  "water_color": "#463190",
+  "grass_color": "#9a8ad8",
+  "foliage_color": "#8478c8"
+ },
+ "features": [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [
+   "yishu:astral_ore",
+   "yishu:meteor_ore",
+   "yishu:star_sand_ore",
+   "yishu:crystal_ore",
+   "yishu:overworld_iron_ore",
+   "yishu:overworld_gold_ore",
+   "yishu:overworld_diamond_ore"
+  ],
+  [],
+  [],
+  [
+   "yishu:astral_grass_patch",
+   "yishu:meteor_wood_trees"
+  ],
+  []
+ ],
+ "has_precipitation": false,
+ "spawn_costs": {},
+ "spawners": {
+  "ambient": [],
+  "axolotls": [],
+  "creature": [],
+  "misc": [],
+  "monster": [
+   {
+    "type": "yishu:star_watcher",
+    "weight": 6,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "yishu:fate_wisp",
+    "weight": 8,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "yishu:star_slime",
+    "weight": 8,
+    "minCount": 1,
+    "maxCount": 2
+   }
+  ],
+  "underground_water_creature": [],
+  "water_ambient": [],
+  "water_creature": []
+ },
+ "temperature": 0.5
+}

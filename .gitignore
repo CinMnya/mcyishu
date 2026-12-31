@@ -17,9 +17,10 @@ run/
 runs/
 server.properties
 eula.txt
-logs/
-crash-reports/
-world*/
+/logs/
+/crash-reports/
+# 只忽略根目录下的世界存档目录；不能写成 world*/，否则会连 data/yishu/worldgen/ 一起忽略
+/world*/
 *.log
 
 # ============================================================

@@ -1,0 +1,96 @@
+{
+ "attributes": {
+  "minecraft:visual/sky_color": "#150e2e",
+  "minecraft:visual/fog_color": "#2a1e56",
+  "minecraft:visual/water_fog_color": "#1f1648",
+  "minecraft:audio/background_music": {
+   "default": {
+    "sound": "minecraft:music.game",
+    "min_delay": 12000,
+    "max_delay": 24000
+   }
+  },
+  "minecraft:visual/ambient_particles": [
+   {
+    "particle": {
+     "type": "minecraft:end_rod"
+    },
+    "probability": 0.02
+   }
+  ]
+ },
+ "carvers": [],
+ "downfall": 0.4,
+ "effects": {
+  "water_color": "#40307a",
+  "grass_color": "#7d6cc8",
+  "foliage_color": "#6a5cb4"
+ },
+ "features": [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [
+   "yishu:astral_ore",
+   "yishu:meteor_ore",
+   "yishu:star_sand_ore",
+   "yishu:crystal_ore",
+   "yishu:overworld_iron_ore",
+   "yishu:overworld_gold_ore",
+   "yishu:overworld_diamond_ore"
+  ],
+  [],
+  [],
+  [
+   "minecraft:glow_lichen",
+   "yishu:astral_bloom_patch",
+   "yishu:astral_grass_patch",
+   "yishu:astral_wood_trees",
+   "yishu:moon_wood_trees",
+   "yishu:meteor_wood_trees"
+  ],
+  []
+ ],
+ "has_precipitation": false,
+ "spawn_costs": {},
+ "spawners": {
+  "ambient": [],
+  "axolotls": [],
+  "creature": [
+   {
+    "type": "yishu:star_fox",
+    "weight": 10,
+    "minCount": 2,
+    "maxCount": 3
+   }
+  ],
+  "misc": [],
+  "monster": [
+   {
+    "type": "yishu:fate_wisp",
+    "weight": 6,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "yishu:star_watcher",
+    "weight": 3,
+    "minCount": 1,
+    "maxCount": 1
+   },
+   {
+    "type": "yishu:star_slime",
+    "weight": 6,
+    "minCount": 1,
+    "maxCount": 2
+   }
+  ],
+  "underground_water_creature": [],
+  "water_ambient": [],
+  "water_creature": []
+ },
+ "temperature": 0.5
+}

@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "yishu:taiyi_rift",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 30,
+    "separation": 9,
+    "salt": 20261112,
+    "spread_type": "linear"
+  }
+}

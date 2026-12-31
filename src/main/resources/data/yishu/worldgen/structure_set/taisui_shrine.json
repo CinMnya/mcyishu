@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "yishu:taisui_shrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 44,
+    "separation": 14,
+    "salt": 20261008,
+    "spread_type": "linear"
+  }
+}

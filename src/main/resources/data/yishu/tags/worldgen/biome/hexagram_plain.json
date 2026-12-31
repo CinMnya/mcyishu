@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "yishu:hexagram_plain",
+    "yishu:oracle_woods",
+    "yishu:stone_steppe",
+    "yishu:ink_marsh",
+    "yishu:twilight_plain"
+  ]
+}

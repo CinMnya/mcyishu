@@ -1,0 +1,99 @@
+{
+  "attributes": {
+    "minecraft:visual/sky_color": "#2a1206",
+    "minecraft:visual/fog_color": "#5c2a10",
+    "minecraft:visual/water_fog_color": "#4a1c0c",
+    "minecraft:audio/background_music": {
+      "default": {
+        "sound": "minecraft:music.game",
+        "min_delay": 12000,
+        "max_delay": 24000
+      }
+    },
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:flame"
+        },
+        "probability": 0.0128
+      }
+    ]
+  },
+  "carvers": [],
+  "downfall": 0.4,
+  "effects": {
+    "water_color": "#b04a1a",
+    "grass_color": "#d6a257",
+    "foliage_color": "#c08a3e"
+  },
+  "features": [
+    [],
+    [
+      "yishu:qimen_mercury_lake",
+      "yishu:qimen_hellfire_lake"
+    ],
+    [
+      "minecraft:amethyst_geode"
+    ],
+    [],
+    [],
+    [],
+    [
+      "yishu:dun_ore",
+      "yishu:jia_ore",
+      "yishu:overworld_iron_ore",
+      "yishu:overworld_gold_ore",
+      "yishu:overworld_diamond_ore"
+    ],
+    [],
+    [],
+    [
+      "minecraft:glow_lichen",
+      "yishu:qimen_bloom_patch",
+      "yishu:qimen_grass_patch",
+      "yishu:men_wood_trees",
+      "yishu:xing_wood_trees",
+      "yishu:dun_wood_trees"
+    ],
+    []
+  ],
+  "has_precipitation": false,
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "misc": [],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": [],
+    "creature": [
+      {
+        "type": "yishu:xing_fox",
+        "weight": 7,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "yishu:dun_rat",
+        "weight": 9,
+        "minCount": 2,
+        "maxCount": 4
+      }
+    ],
+    "monster": [
+      {
+        "type": "yishu:men_guard",
+        "weight": 3,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "yishu:jia_bird",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 3
+      }
+    ]
+  },
+  "temperature": 0.4
+}

@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "yishu:liuren_hall",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 48,
+    "separation": 16,
+    "salt": 20261105,
+    "spread_type": "linear"
+  }
+}

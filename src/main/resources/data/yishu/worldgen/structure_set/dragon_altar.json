@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "yishu:dragon_altar",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 22,
+    "salt": 20261009,
+    "spread_type": "linear"
+  }
+}

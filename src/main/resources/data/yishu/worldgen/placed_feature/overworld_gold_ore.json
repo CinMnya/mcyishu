@@ -1,0 +1,31 @@
+{
+ "feature": "yishu:overworld_gold_ore",
+ "placement": [
+  {
+   "type": "minecraft:rarity_filter",
+   "chance": 4
+  },
+  {
+   "type": "minecraft:count",
+   "count": 3
+  },
+  {
+   "type": "minecraft:in_square"
+  },
+  {
+   "type": "minecraft:height_range",
+   "height": {
+    "type": "minecraft:trapezoid",
+    "min_inclusive": {
+     "above_bottom": 0
+    },
+    "max_inclusive": {
+     "above_bottom": 140
+    }
+   }
+  },
+  {
+   "type": "minecraft:biome"
+  }
+ ]
+}

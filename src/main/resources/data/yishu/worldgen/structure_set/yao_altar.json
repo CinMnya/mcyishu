@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "yishu:yao_altar",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 14,
+    "salt": 20261023,
+    "spread_type": "linear"
+  }
+}

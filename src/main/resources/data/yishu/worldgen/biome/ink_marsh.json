@@ -1,0 +1,101 @@
+{
+ "attributes": {
+  "minecraft:visual/sky_color": "#7788a8",
+  "minecraft:visual/fog_color": "#a8b8cc",
+  "minecraft:visual/water_fog_color": "#22304a",
+  "minecraft:audio/background_music": {
+   "default": {
+    "sound": "minecraft:music.game",
+    "min_delay": 12000,
+    "max_delay": 24000
+   }
+  },
+  "minecraft:visual/ambient_particles": [
+   {
+    "particle": {
+     "type": "minecraft:ash"
+    },
+    "probability": 0.02
+   }
+  ]
+ },
+ "carvers": [
+  "minecraft:cave",
+  "minecraft:cave_extra_underground",
+  "minecraft:canyon"
+ ],
+ "downfall": 0.4,
+ "effects": {
+  "water_color": "#4a6486",
+  "grass_color": "#6c7c90",
+  "foliage_color": "#586880"
+ },
+ "features": [
+  [],
+  [
+   "yishu:yao_ink_lake",
+   "yishu:yao_miasma_lake"
+  ],
+  [],
+  [],
+  [],
+  [],
+  [
+   "yishu:yao_ore",
+   "yishu:ink_iron_ore",
+   "yishu:onyx_ore",
+   "yishu:oracle_ore",
+   "yishu:overworld_iron_ore",
+   "yishu:overworld_gold_ore",
+   "yishu:overworld_diamond_ore"
+  ],
+  [],
+  [],
+  [
+   "yishu:yao_bloom_patch",
+   "yishu:yao_grass_patch",
+   "yishu:ink_wood_trees"
+  ],
+  []
+ ],
+ "has_precipitation": false,
+ "spawn_costs": {},
+ "spawners": {
+  "ambient": [
+   {
+    "type": "yishu:ink_bat",
+    "weight": 10,
+    "minCount": 1,
+    "maxCount": 4
+   }
+  ],
+  "axolotls": [],
+  "creature": [
+   {
+    "type": "yishu:ink_wolf",
+    "weight": 6,
+    "minCount": 1,
+    "maxCount": 2
+   }
+  ],
+  "misc": [],
+  "monster": [
+   {
+    "type": "yishu:stone_guardian",
+    "weight": 3,
+    "minCount": 1,
+    "maxCount": 1
+   },
+   {
+    "type": "yishu:hex_phantom",
+    "weight": 2,
+    "minCount": 1,
+    "maxCount": 1
+   }
+  ],
+  "underground_water_creature": [],
+  "water_ambient": [],
+  "water_creature": []
+ },
+ "temperature": 0.5
+}

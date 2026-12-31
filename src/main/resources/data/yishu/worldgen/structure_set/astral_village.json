@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "yishu:astral_village",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 44,
+    "separation": 15,
+    "salt": 20261031,
+    "spread_type": "linear"
+  }
+}

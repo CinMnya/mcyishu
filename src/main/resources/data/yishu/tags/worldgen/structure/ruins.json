@@ -1,0 +1,32 @@
+{
+  "replace": false,
+  "values": [
+    "yishu:bagua_ruins",
+    "yishu:taisui_shrine",
+    "yishu:dragon_altar",
+    "yishu:soul_altar",
+    "yishu:flame_altar",
+    "yishu:void_altar",
+    "yishu:astral_observatory",
+    "yishu:jade_pagoda",
+    "yishu:yao_altar",
+    "yishu:astral_village",
+    "yishu:jade_village",
+    "yishu:yao_village",
+    "yishu:astral_rift",
+    "yishu:jade_rift",
+    "yishu:yao_rift",
+    "yishu:ziwei_village",
+    "yishu:ziwei_observatory",
+    "yishu:ziwei_rift",
+    "yishu:liuren_village",
+    "yishu:liuren_hall",
+    "yishu:liuren_rift",
+    "yishu:qimen_village",
+    "yishu:qimen_array_tower",
+    "yishu:qimen_rift",
+    "yishu:taiyi_village",
+    "yishu:taiyi_tower",
+    "yishu:taiyi_rift"
+  ]
+}

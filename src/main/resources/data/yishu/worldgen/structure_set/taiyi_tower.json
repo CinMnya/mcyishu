@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "yishu:taiyi_tower",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 48,
+    "separation": 16,
+    "salt": 20261111,
+    "spread_type": "linear"
+  }
+}

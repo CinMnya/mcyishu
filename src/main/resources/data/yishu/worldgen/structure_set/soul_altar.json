@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "yishu:soul_altar",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 12,
+    "salt": 20261010,
+    "spread_type": "linear"
+  }
+}

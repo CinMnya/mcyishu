@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "yishu:astral_field",
+    "yishu:astral_grove",
+    "yishu:astral_peaks",
+    "yishu:astral_marsh",
+    "yishu:astral_dunes"
+  ]
+}
