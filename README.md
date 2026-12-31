@@ -303,10 +303,10 @@ Registry.register(YishuRegistries.SCHOOL,
 
 26.x 有两个坑要记：没有 `Identifier.of`，用 `Identifier.fromNamespaceAndPath`；依赖用普通 `implementation`，不是 `modImplementation`。
 
-完整说明见 [docs/ADDON.md](docs/ADDON.md)。能直接跑的示例有两个：
+完整说明见 [docs/ADDON.md](docs/ADDON.md)。可参考的附属模组有两个：
 
-- [yishu-addon-example](https://github.com/CinMnya/yishu-addon-example)：门派、神煞与自定义方块物品。
-- [yishu-addon-fengshui](https://github.com/CinMnya/yishu-addon-fengshui)：镇物、阵法、宜忌、梦境、面相、遗迹与另外三个事件钩子。
+- [易枢·问卦](https://github.com/CinMnya/yishu-addon-example)：门派、神煞与自定义方块物品。
+- [易枢·文昌](https://github.com/CinMnya/yishu-addon-fengshui)：镇物、阵法、宜忌、梦境、面相、遗迹与另外三个事件钩子。
 
 ---
 
